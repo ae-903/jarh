@@ -22,17 +22,6 @@ Al-Humaydi was a prominent student of Sufyan ibn Uyayna and a teacher of Muhamma
 
 The compilation is particularly relevant to the study of early transmission routes and textual variants preserved through Sufyan ibn Uyayna and other transmitters.
 
-## Reference Edition
-
-- **Editor:** Ḥusayn Salīm Asad al-Dārānī
-- **Arabic name:** حسين سليم أسد الداراني
-- **Publisher:** Dār al-Saqā
-- **Arabic publisher:** دار السقا
-- **Publication location:** Damascus, Syria
-- **Edition:** First edition
-- **Publication year:** 1416 AH / 1996 CE
-- **Number of volumes:** 2
-
 ## Methodological Context
 
 The inclusion of a narration in Musnad al-Humaydi does not, by itself, establish that the compiler authenticated the individual narration.
