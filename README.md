@@ -34,7 +34,7 @@ This structure allows us to preserve each narration as a distinct record while e
 
 ### Future implementation: linking narrations and narrators
 
-An important feature we would like to implement is **direct cross-referencing between every narration and the individual narrators appearing in its isnād**.
+An important feature we would like to implement is associated narrator profiles, i.e. **direct cross-referencing between every narration and the individual narrators appearing in its isnād**.
 
 Ideally, each narration Markdown file would contain a dedicated section listing the narrators in its transmission chain, together with their unique narrator IDs and direct links to their corresponding narrator research files.
 
