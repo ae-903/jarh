@@ -2,7 +2,7 @@
 
 ## General criticism and disputed reports
 
-Al-Juzajani [d. 259 AH] recorded a report that Abu Ishaq al-Sabi‘i [d. 127 AH] and al-A‘mash ‘corrupted the hadith of the people of Kufa’. He also transmitted al-Mughira b. Miqsam’s [d. 136 AH] repeated complaint that Abu Ishaq and ‘this little A‘mash of yours’ had ‘ruined the people of Kufa.[^1]
+Al-Juzajani [d. 259 AH] recorded a report that Abu Ishaq al-Sabi‘i [d. 127 AH] and al-A‘mash ‘corrupted the hadith of the people of Kufa’. He also transmitted al-Mughira b. Miqsam’s [d. 136 AH] repeated complaint that Abu Ishaq and ‘this little A‘mash of yours’ had ‘ruined the people of Kufa.'[^1]
 
 Ahmad b. Hanbal [d. 241 AH] said that al-A‘mash’s hadith contained ‘much inconsistency’ (*idtirab*). Abu Hatim al-Razi [d. 277 AH] accused him of confusing reports and practising *tadlis*. Yahya b. Ma‘in [d. 233 AH] preferred Mansur b. al-Mu‘tamir [d. 132 AH] when both appeared in a chain, directing that Mansur be given precedence.[^2]
 
