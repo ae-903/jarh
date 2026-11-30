@@ -139,7 +139,7 @@ def _clean_title(value: str | None) -> str | None:
     value = strip_markdown(value)
     value = re.sub(r"\([^()]*[؀-ۿ][^()]*\)", "", value)
     value = re.sub(r"\s+—\s+.*$", "", value) if " — " in value and not contains_arabic(value.split(" — ")[0]) else value
-    value = collapse_ws(value).strip(" ,;:")
+    value = collapse_ws(value).strip(" ,;:.")
     return value or None
 
 
