@@ -1,0 +1,18 @@
+# Source (hadith book) mappings for the Isnād Research Dashboard
+# ==============================================================
+#
+# By default every narration is assigned to a source by its narration-ID prefix
+# (for example MUS-1422d -> MUS), which each folder README documents as the
+# "Narration prefix".  Titles and compilers are read from the records' own
+# "Compilation"/"Compiler" fields.  Folder names are never treated as books.
+#
+# Use this file only when two prefixes denote the same book, or when you want
+# to override the displayed title.  Changes are applied by the next build.
+#
+# [prefix_aliases]
+# "OLD" = "NEW"        # treat narration IDs with prefix OLD as source NEW
+#
+# [source.MKB]
+# title = "al-Muʿjam al-Kabīr"
+# compiler = "Abū al-Qāsim Sulaymān ibn Aḥmad al-Ṭabarānī"
+# arabic_title = "المعجم الكبير"

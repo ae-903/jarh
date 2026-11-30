@@ -1,0 +1,58 @@
+# Scholarly narrator identity register for the Isnād Research Dashboard
+# =======================================================================
+#
+# The dashboard never decides on its own that two *differently written* narrator
+# names denote the same person unless the narration record itself documents it
+# (see dashboard/README.md, "Narrator identity resolution").  This file is where
+# the research team records identity decisions that the records do not document.
+#
+# Every entry is applied automatically by the next dashboard build (GitHub
+# Actions regenerates the data on every push to the default branch).  Nothing in
+# narrations/ is ever modified.
+#
+# The "Data quality & audit" page of the dashboard lists every unresolved name
+# form, ranked by how many isnād occurrences it affects, with the identity the
+# provisional standard would choose.  Copy a decision from there into this file.
+#
+# -------------------------------------------------------------------------
+# [[identity]]  – one narrator
+#
+#   id        optional stable identifier shown in the dashboard (for example a
+#             profile ID such as "N000001"); omit it to let the dashboard
+#             generate one
+#   name      preferred display name (it is also treated as one of the forms)
+#   arabic    optional Arabic name
+#   aliases   other written forms that denote this narrator (any spelling)
+#   records   optional list of narration IDs; when given, the aliases apply
+#             ONLY inside those records (use this for short names such as
+#             "Ibrāhīm" or "Ḥammād" that denote different people elsewhere)
+#   status    "confirmed" – used by the confirmed (conservative) standard
+#             "proposed"  – only used by the provisional standard
+#   evidence  your justification / bibliographic reference (shown in the audit)
+#
+# [[distinct]]  – explicit assertion that name forms are NOT the same person;
+#   it blocks any automatic potential match between them.
+#
+#   forms     two or more written forms
+#   evidence  justification
+#
+# -------------------------------------------------------------------------
+# Examples (remove the leading "# " to activate an entry):
+#
+# [[identity]]
+# name = "ʿĀʾisha bint Abī Bakr"
+# arabic = "عائشة بنت أبي بكر"
+# aliases = ["ʿĀʾisha", "ʿĀʾishah", "Aishah", "ʿĀʾisha bint Abī Bakr al-Ṣiddīq"]
+# status = "confirmed"
+# evidence = "The Mother of the Believers in every chain of this collection."
+#
+# [[identity]]
+# name = "Ibrāhīm al-Nakhaʿī"
+# aliases = ["Ibrāhīm"]
+# records = ["MUS-1422d", "NAS-3258"]
+# status = "confirmed"
+# evidence = "Student of al-Aswad ibn Yazīd and teacher of al-Aʿmash in these records."
+#
+# [[distinct]]
+# forms = ["Isḥāq ibn Ibrāhīm al-Dabarī", "Isḥāq ibn Rāhwayh"]
+# evidence = "Different narrators (al-Ṭabarānī's shaykh vs. Muslim's shaykh)."

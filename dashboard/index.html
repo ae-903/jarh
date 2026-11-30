@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Isnād Research Dashboard</title>
+  <meta name="description" content="Interactive analysis of the Jarh repository's narrations, isnāds, narrators and hadith sources, regenerated automatically from the narrations directory.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/dashboard.css?v=__BUILD_VERSION__">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("jarh-dashboard-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) { /* storage unavailable: follow the system setting */ }
+    })();
+  </script>
+</head>
+<body>
+  <a class="sr-only" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-title">
+          <h1>Isnād Research Dashboard</h1>
+          <span class="ar" lang="ar" dir="rtl">لوحة دراسة الأسانيد</span>
+        </div>
+        <div class="brand-controls">
+          <div class="seg prov" role="group" aria-label="Identity standard" id="standard-toggle">
+            <button type="button" data-value="confirmed" aria-pressed="true" title="Only confirmed narrator identities and documented aliases">Confirmed</button>
+            <button type="button" data-value="provisional" aria-pressed="false" title="Also accept potential identity matches (requires scholarly review)">Provisional</button>
+          </div>
+          <button type="button" class="btn small" id="theme-toggle" aria-label="Switch colour theme">Theme</button>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Dashboard sections" id="nav">
+        <a href="#/overview" data-view="overview">Overview</a>
+        <a href="#/unique" data-view="unique">Unique Isnād Analysis</a>
+        <a href="#/network" data-view="network">Global Isnād Network</a>
+        <a href="#/chains" data-view="chains">Unique Isnād Explorer</a>
+        <a href="#/narrations" data-view="narrations">Narration Explorer</a>
+        <a href="#/narrators" data-view="narrators">Narrator Explorer</a>
+        <a href="#/sources" data-view="sources">Hadith Books &amp; Sources</a>
+        <a href="#/statistics" data-view="statistics">Statistical Analysis</a>
+        <a href="#/audit" data-view="audit">Data Quality &amp; Audit</a>
+      </nav>
+    </div>
+    <div class="freshness" id="freshness" aria-live="polite"><span>Loading dataset information…</span></div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="loading"><span class="spinner" aria-hidden="true"></span><span>Loading the latest dataset…</span></div>
+  </main>
+
+  <footer class="site" id="footer">
+    Generated automatically from the <code>narrations/</code> directory of the Jarh repository.
+    Statistics, charts and the network are recalculated on every update of the default branch.
+  </footer>
+
+  <script src="assets/vendor/chart.umd.min.js?v=__BUILD_VERSION__" defer></script>
+  <script src="assets/vendor/cytoscape.min.js?v=__BUILD_VERSION__" defer></script>
+  <script src="assets/vendor/dagre.min.js?v=__BUILD_VERSION__" defer></script>
+  <script src="assets/vendor/cytoscape-dagre.js?v=__BUILD_VERSION__" defer></script>
+  <script type="module" src="js/app.js?v=__BUILD_VERSION__"></script>
+</body>
+</html>
