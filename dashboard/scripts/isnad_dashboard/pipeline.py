@@ -520,7 +520,24 @@ def generate(narrations_dir: Path, repo_root: Path, config_dir: Path | None = No
             "issues": len(issues),
         },
     }
+    narration_rows = []
+    occ_by_record = defaultdict(list)
+    for o in occs:
+        occ_by_record[o.record.path].append(o.route.occurrence_id)
+    issue_count = Counter(i["path"] for i in issues if i.get("path"))
+    for rec in found.records:
+        narration_rows.append({
+            "id": rec.narration_id, "path": rec.path, "folder": rec.folder, "title": rec.title,
+            "source": record_source[rec.path], "fields": rec.fields, "flow_notes": rec.flow_notes,
+            "has_matn": rec.has_matn, "occurrences": occ_by_record.get(rec.path, []),
+            "issues": issue_count.get(rec.path, 0), "commentary_chain_lines": rec.commentary_chain_lines,
+            "chain_lists": [{"route": cl.route_key, "label": cl.label,
+                             "entries": [{"n": e.number, "en": e.english, "ar": e.arabic, "notes": e.notes,
+                                          "compiler": e.is_compiler} for e in cl.entries]}
+                            for cl in rec.chain_lists],
+        })
     return {
+        "narrations.json": {"narrations": narration_rows},
         "manifest.json": manifest,
         "summary.json": summary_out,
         "occurrences.json": {"occurrences": occ_rows},

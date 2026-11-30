@@ -29,7 +29,10 @@ def validate(datasets: dict) -> list[str]:
     sources = {s["source_id"] for s in datasets["sources.json"]["sources"]}
     summary = datasets["summary.json"]
     counted = [o for o in occs if o["counted"]]
+    narration_ids = {n["id"] for n in datasets["narrations.json"]["narrations"]}
     for o in occs:
+        if o["narration_id"] not in narration_ids:
+            errors.append(f"{o['id']}: unknown narration {o['narration_id']}")
         if not o["path"].startswith("narrations/"):
             errors.append(f"{o['id']}: path outside narrations/")
         if o["source"] not in sources:

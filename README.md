@@ -1,5 +1,9 @@
 # jarh
 
+## [View Live Isnād Research Dashboard](https://ae-903.github.io/jarh/)
+
+Interactive statistics, unique-isnād analysis and the global transmission network, regenerated automatically from `narrations/` on every update. Just click the link; nothing needs to be installed. (Deployment is switched on by the repository owner; see [dashboard/README.md](dashboard/README.md#deployment-and-privacy).)
+
 ### Purpose of the repository
 
 The idea behind using GitHub is to create a shared research brain specifically for our project investigating the narrations concerning the age of Aisha.
