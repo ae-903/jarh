@@ -2,7 +2,7 @@
 
 ## Criticism concerning reliability
 
-Yaḥyā b. Saʿīd al-Qaṭṭān (d. 198 AH), when questioned by ʿAlī b. al-Madīnī (d. 234 AH), indicated that Muḥammad b. ʿAmr did not meet his standards when assessing narrators strictly.[^1]
+ʿAlī b. al-Madīnī (d. 234 AH) reported: ‘I asked Yaḥyā b. Saʿīd al-Qaṭṭān (d. 198 AH) about Muḥammad b. ʿAmr b. ʿAlqama, and he asked: “Do you want leniency or strictness?” I replied: “No, rather strictness.” He said: “Then he is not among those you want.”’[^1]
 
 Muḥammad b. Saʿd (d. 230 AH) stated: ‘He narrated many hadiths and was considered weak’ (*yustaḍʿaf*).[^2]
 
@@ -10,7 +10,7 @@ Yaḥyā b. Maʿīn (d. 233 AH) stated that scholars had always been cautious of
 
 Aḥmad b. Ḥanbal (d. 241 AH) criticised Muḥammad b. ʿAmr for transmitting reports in disconnected form on some occasions and with connected chains on others. He described him as ‘inconsistent in hadith’ (*muḍṭarib al-ḥadīth*).[^4]
 
-Ibn al-Jārūd (d. 307 AH) included Muḥammad b. ʿAmr among the weak narrators, whilst Ibn Shāhīn (d. 385 AH) included him among the trustworthy narrators.[^5]
+Ibn al-Jārūd (d. 307 AH) included Muḥammad b. ʿAmr among the weak narrators.[^5]
 
 Ibn Ḥajar al-ʿAsqalānī (d. 852 AH) described Muḥammad b. ʿAmr as ‘truthful, but prone to errors’ (*ṣadūq lahu awhām*).[^6]
 
