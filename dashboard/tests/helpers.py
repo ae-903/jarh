@@ -76,9 +76,36 @@ class Collection:
     def register(self, toml: str) -> None:
         (self.config / "narrator_identities.toml").write_text(textwrap.dedent(toml), encoding="utf-8")
 
+    def tabaqat(self, toml: str) -> None:
+        (self.config / "tabaqat.toml").write_text(textwrap.dedent(toml), encoding="utf-8")
+
+    def collections(self, toml: str) -> None:
+        (self.config / "collections.toml").write_text(textwrap.dedent(toml), encoding="utf-8")
+
+    def write(self, relative: str, text: str | bytes) -> Path:
+        """Any other file of the temporary repository (a profile, a supplementary list, …)."""
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(text, bytes):
+            path.write_bytes(text)
+        else:
+            path.write_text(text, encoding="utf-8")
+        return path
+
+    def remove(self, relative: str) -> None:
+        (self.root / relative).unlink()
+
+    def generate(self) -> dict:
+        """The datasets without the validation step (for tests of what validation refuses)."""
+        return generate(self.narrations, self.root, self.config, commit={"sha": None}, slug="example/repo",
+                        generated_at="2000-01-01T00:00:00Z", include_history=False)
+
+    def problems(self) -> list[str]:
+        """Validation errors of the current state: a non-empty list means nothing would be published."""
+        return validate(self.generate())
+
     def build(self) -> dict:
-        datasets = generate(self.narrations, self.root, self.config, commit={"sha": None}, slug="example/repo",
-                            generated_at="2000-01-01T00:00:00Z", include_history=False)
+        datasets = self.generate()
         errors = validate(datasets)
         if errors:
             raise AssertionError("internal validation failed: " + "; ".join(errors[:5]))

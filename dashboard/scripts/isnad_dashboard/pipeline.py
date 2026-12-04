@@ -113,7 +113,7 @@ def generate(narrations_dir: Path, repo_root: Path, config_dir: Path | None = No
                                       (config["collections"] or {}).get("annotation_type"))
     read_status: dict[str, tuple[str, str]] = {}
     for rec in found.records:
-        read_status[rec.path] = ("read", f"narration record, {len(rec.routes)} recorded route(s)")
+        read_status[rec.path] = ("read", f"narration record, {len(rec.routes)} recorded route{'' if len(rec.routes) == 1 else 's'}")
     for skipped in found.skipped:
         read_status[skipped["path"]] = ("not-read", skipped["reason"])
     for meta in found.folders.values():

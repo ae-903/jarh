@@ -325,13 +325,16 @@ def _check_hint(ann: Annotation, rec: NarrationRecord) -> None:
     if ann.route_hint is None or not ann.targets or ann.status != "located":
         return
     statements = sorted({r.statement_index for r in rec.routes})
-    ordinal_of = {}
-    for r in rec.routes:
-        # A flow statement expanded into branches (a, b, …) counts each branch as a route of its own
-        # when the record has a single statement; otherwise the statement order is used.
-        ordinal_of[r.occurrence_id] = statements.index(r.statement_index) + 1
     if len(statements) == 1:
+        # One flow statement expanded into branches (a, b, …): each branch is a route of its own.
         ordinal_of = {r.occurrence_id: i + 1 for i, r in enumerate(rec.routes)}
+    else:
+        # The record's own numbering ("Route 2") when it has one, otherwise the order of the statements:
+        # the same number that the occurrence ID carries.
+        ordinal_of = {}
+        for r in rec.routes:
+            own = re.match(r"\d+", r.route_no)
+            ordinal_of[r.occurrence_id] = int(own.group()) if own else statements.index(r.statement_index) + 1
     got = sorted({ordinal_of.get(t.occurrence_id) for t in ann.targets if t.scope in {"edge", "terminal"}})
     if got and ann.route_hint not in got:
         ann.issues.append(f"the list says route {ann.route_hint}, but the names it gives are found in route "
@@ -411,7 +414,7 @@ def load_annotations(repo_root: Path, specs: list[CollectionSpec], records: list
                     if rec is not None:
                         _check_hint(ann, rec)
                     out.annotations.append(ann)
-            out.read_status[rel] = ("read", f"{n_rows} annotation rows ({tdef.get('label', atype)})")
+            out.read_status[rel] = ("read", f"{n_rows} annotation row{'' if n_rows == 1 else 's'} ({tdef.get('label', atype)})")
             out.tables.append({"path": rel, "collection": spec.id, "type": atype, "rows": n_rows,
                                "declared": int(declared.group(1)) if declared else None})
             if declared and int(declared.group(1)) != n_rows:

@@ -191,7 +191,7 @@ def build_tabaqat(records, occs, record_source: dict[str, str], sources: dict, r
     route_rows: list[dict] = []
     unresolved: list[dict] = []
     route_status = Counter()
-    mention_counts = Counter()
+    mention_counts = Counter({"resolved": 0, "unresolved": 0, "placeholder": 0})
     for o in occs:
         route, rec = o.route, o.record
         oid = route.occurrence_id

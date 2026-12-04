@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     t = datasets["tabaqat.json"]["metrics"]
     by_status = t["routes_by_status"]
     print(f"Identified narrators:          {t['narrators']} people ({t['mentions']['resolved']} resolved mentions; "
-          f"{t['unresolved_mentions']} unresolved mentions kept apart)")
+          f"{t['unresolved_mentions']} unresolved mention{'' if t['unresolved_mentions'] == 1 else 's'} kept apart)")
     print(f"Ṭabaqa classification:         {t['assigned']} assigned, {t['awaiting_classification']} awaiting, "
           f"{t['no_generation_in_source']} with no generation in the source")
     print(f"Routes and levels:             {t['routes']} routes ({t['routes_independent']} independent, {t['routes_borrowed']} reproduced); "

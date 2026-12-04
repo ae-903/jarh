@@ -181,7 +181,21 @@ def resolve_canonical(records: list[NarrationRecord], reg: CanonicalRegister,
                                    "message": f"{where}: the Isnad Flow and the chain of transmission give different narrator IDs "
                                               f"({', '.join(sorted({t[2] for t in targets}))})."})
                     targets = []
+                # Mappings that address this mention (looked up first, so that a mapping the file's own
+                # ID overrides is recognised as addressing something, and a contradiction is reported).
+                hits = [mp for mp in by_record.get(rec.narration_id, []) if mapping_matches(mp, route, m.position, el.name)]
+                for mp in hits:
+                    mapping_hits[mp.index] += 1
+                accepted = [mp for mp in hits if mp.status == "accepted"]
                 if targets:
+                    against = sorted({mp.id for mp in accepted} - {targets[0][0]})
+                    if against:
+                        issues.append({"code": "explicit-id-mapping-conflict", "severity": "error", "path": rec.path,
+                                       "narration_id": rec.narration_id, "occurrence": route.occurrence_id,
+                                       "ids": [targets[0][0], *against],
+                                       "message": f"{where}: the narrator ID {targets[0][2]} written in the record contradicts an "
+                                                  f"accepted register mapping of the same mention to {', '.join(against)}. "
+                                                  "Correct the record or the mapping."})
                     res.id, res.basis = targets[0][0], "explicit-id"
                     res.via_form, res.via_source = el.name, targets[0][1]
                     res.evidence = f"Narrator ID {targets[0][2]} is written in the record's {targets[0][1]}."
@@ -189,10 +203,6 @@ def resolve_canonical(records: list[NarrationRecord], reg: CanonicalRegister,
                     continue
 
                 # 2. reviewed occurrence mapping
-                hits = [mp for mp in by_record.get(rec.narration_id, []) if mapping_matches(mp, route, m.position, el.name)]
-                for mp in hits:
-                    mapping_hits[mp.index] += 1
-                accepted = [mp for mp in hits if mp.status == "accepted"]
                 if len({mp.id for mp in accepted}) > 1:
                     issues.append({"code": "mapping-conflict", "severity": "error", "path": rec.path,
                                    "narration_id": rec.narration_id, "occurrence": route.occurrence_id,

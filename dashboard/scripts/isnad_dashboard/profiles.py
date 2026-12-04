@@ -301,7 +301,7 @@ def load_profiles(repo_root: Path, specs: list[CollectionSpec]) -> ProfileSet:
             out.profiles[nid] = prof
             detail = {"empty": "empty profile (awaiting research)",
                       "unrecognised": "layout not recognised"}.get(prof.layout,
-                                                                   f"{prof.layout} profile, {len(prof.entries)} entries")
+                                                                   f"{prof.layout} profile, {len(prof.entries)} entr{'y' if len(prof.entries) == 1 else 'ies'}")
             out.read_status[rel] = ("empty" if prof.layout == "empty" else "read", detail)
             for item in prof.issues:
                 out.issues.append({"category": "needs-review", "path": rel, "ids": [nid], **item})

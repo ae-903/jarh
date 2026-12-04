@@ -9,9 +9,10 @@ the whole collection, and it is not a ṭabaqa (biographical generation).
 
 Rules (all conservative; nothing is inferred that the route does not record):
 
-* A route has levels only if it *ends* at a mention that the register resolves
-  to the anchor (ʿĀʾisha).  Her name is never supplied where the route does not
-  record it.
+* A route has levels only if it records a mention that the register resolves
+  to the anchor (ʿĀʾisha); levels are counted from that mention.  Her name is
+  never supplied where the route does not record it, and a route that ends at
+  someone else is left without levels.
 * Every named transmitter and every single unnamed transmitter is one step.
 * A placeholder for omitted transmitters (unknown length), descriptive text, a
   citation link ("X cites Y") or an edge marked as broken by a supplementary
@@ -79,26 +80,24 @@ def compute_levels(route: Route, ids: list[str | None], anchor_id: str | None,
     if n == 0:
         return RouteLevels(False, None, "the record has no recorded route", out, repeated)
     last = mentions[-1]
+    anchor_positions = [i for i, cid in enumerate(ids) if anchor_id and cid == anchor_id
+                        and mentions[i].element.kind == "narrator"]
     if not anchor_id:
         note = "no anchor is configured"
+    elif anchor_positions and anchor_positions[-1] == n - 1:
+        note = ""
+    elif anchor_positions:
+        note = (f"{anchor_name} is recorded at position {anchor_positions[-1] + 1}, but the recorded route continues "
+                f"beyond her to “{last.element.name}”; levels are counted from her")
     elif last.element.kind != "narrator":
         note = (f"the recorded route ends with {'an unnamed transmitter' if last.element.kind == 'anonymous' else 'a placeholder or descriptive text'} "
                 f"(“{last.element.name}”), not with {anchor_name}; she is not supplied where the route does not record her")
-    elif ids[-1] != anchor_id:
-        where = [i for i, cid in enumerate(ids) if cid == anchor_id]
-        if where:
-            note = (f"{anchor_name} is recorded at position {where[-1] + 1}, but the route continues beyond her to "
-                    f"“{last.element.name}”; levels are counted from her")
-        elif ids[-1] is None:
-            note = (f"the recorded route ends at “{last.element.name}”, a mention the register does not resolve; "
-                    f"it is not assumed to be {anchor_name}")
-        else:
-            note = (f"the recorded route ends at “{last.element.name}”, not at {anchor_name}; "
-                    "she is not supplied where the route does not record her")
+    elif ids[-1] is None:
+        note = (f"the recorded route ends at “{last.element.name}”, a mention the register does not resolve; "
+                f"it is not assumed to be {anchor_name}")
     else:
-        note = ""
-    anchor_positions = [i for i, cid in enumerate(ids) if anchor_id and cid == anchor_id
-                        and mentions[i].element.kind == "narrator"]
+        note = (f"the recorded route ends at “{last.element.name}”, not at {anchor_name}; "
+                "she is not supplied where the route does not record her")
     if not anchor_positions:
         for i, m in enumerate(mentions):
             out[i].status = "placeholder" if m.element.kind in {"gap", "descriptor"} else "unanchored"
