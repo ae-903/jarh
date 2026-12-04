@@ -322,7 +322,7 @@ The steps need Python 3.11 or newer and nothing else. Node.js and Playwright are
 ```bash
 python dashboard/scripts/generate_dashboard_data.py          # writes dashboard/data/*.json for both dashboards
 python -m http.server 8000 --directory dashboard             # http://localhost:8000/ and http://localhost:8000/tabaqat/
-python -m unittest discover -s dashboard/tests -p "test_*.py"  # 205 tests
+python -m unittest discover -s dashboard/tests -p "test_*.py"  # 214 tests
 python dashboard/scripts/build_site.py                       # assembled site in dashboard/_site/
 node dashboard/tests/browser/browser.cjs http://localhost:8000/   # browser tests of the isnād dashboard (needs Playwright)
 node dashboard/tests/browser/tabaqat.cjs http://localhost:8000/   # browser tests of the Ṭabaqāt dashboard
@@ -336,6 +336,7 @@ node dashboard/tests/browser/tabaqat.cjs http://localhost:8000/   # browser test
 * `test_updates.py`: additions, edits, deletions, renames and moves.
 * `test_parsing.py`: the parser and name normalisation.
 * `test_repository_data.py`: independent checks against the real `narrations/`.
+* `test_history.py`: commit dates and the growth chart are the same whichever version of git built them.
 * `test_tabaqat_*.py` and `tests/browser/tabaqat.cjs`: the Ṭabaqāt dashboard (identity, classifications, levels, inputs, datasets, the real collection, the published site). See [docs/TABAQAT.md](docs/TABAQAT.md#12-running-locally-and-testing).
 
 ---

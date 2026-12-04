@@ -33,11 +33,12 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from isnad_dashboard.output import validate, write_datasets  # noqa: E402
+from isnad_dashboard.output import tolerant_console, validate, write_datasets  # noqa: E402
 from isnad_dashboard.pipeline import generate  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
+    tolerant_console()
     default_root = SCRIPT_DIR.parent.parent
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--repo-root", type=Path, default=default_root, help="repository root (default: %(default)s)")

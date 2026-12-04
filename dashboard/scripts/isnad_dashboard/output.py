@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 from .analysis import STANDARDS
@@ -11,6 +12,19 @@ from .analysis import STANDARDS
 
 class ValidationError(Exception):
     pass
+
+
+def tolerant_console() -> None:
+    """Let a console that cannot show a character print an escape for it instead of failing.
+
+    The reports of the command-line tools contain transliterated and Arabic names.  A console or
+    a redirected stream with a narrower encoding (an ASCII locale, a legacy Windows code page)
+    would otherwise stop the tool with an encoding error, after the data had been written.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="backslashreplace")
 
 
 def dumps(obj) -> str:

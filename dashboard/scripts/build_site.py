@@ -136,8 +136,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-generate", action="store_true", help="use the existing data instead of regenerating it")
     parser.add_argument("--branch", default=None, help="branch recorded in the dataset manifest")
     args, rest = parser.parse_known_args(argv)
+    sys.path.insert(0, str(SCRIPT_DIR))
+    from isnad_dashboard.output import tolerant_console  # noqa: E402
+    tolerant_console()
     if not args.no_generate:
-        sys.path.insert(0, str(SCRIPT_DIR))
         from generate_dashboard_data import main as generate_main  # noqa: E402
         gen_args = ["--out", str(args.data)] + (["--branch", args.branch] if args.branch else []) + rest
         status = generate_main(gen_args)

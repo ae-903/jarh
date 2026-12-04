@@ -4,6 +4,9 @@ import contextlib
 import copy
 import io
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -252,6 +255,31 @@ class TestCommandLine(DatasetCase):
         status, out, _ = self.run_cli(col, "--check")
         self.assertEqual(status, 0)
         self.assertIn("1 unresolved mention kept apart", out)
+
+
+class TestNarrowConsole(DatasetCase):
+    """The tools print transliterated and Arabic names; a console that cannot show them must not stop a build."""
+
+    def run_ascii(self, script: str, col, *args) -> subprocess.CompletedProcess:
+        env = {**os.environ, "PYTHONIOENCODING": "ascii", "PYTHONUTF8": "0"}
+        tool = Path(generate_dashboard_data.__file__).with_name(script)
+        return subprocess.run([sys.executable, str(tool), "--repo-root", str(col.root), *args],
+                              env=env, capture_output=True, timeout=120)
+
+    def test_the_generator_prints_an_escape_instead_of_failing(self):
+        col = self.collection()
+        done = self.run_ascii("generate_dashboard_data.py", col, "--no-history",
+                              "--generated-at", "2000-01-01T00:00:00Z")
+        self.assertEqual(done.returncode, 0, done.stderr.decode("ascii", "replace"))
+        self.assertIn(b"Isn\\u0101d occurrences", done.stdout)
+        self.assertTrue((col.root / "dashboard" / "data" / "tabaqat.json").is_file())
+
+    def test_the_register_helper_prints_an_escape_instead_of_failing(self):
+        col = self.collection()
+        col.add_record("book-a", "BKA-3", [chain(MUSLIM, "Wakīʿ ibn al-Jarrāḥ", URWA, AISHA)])
+        done = self.run_ascii("suggest_register_entries.py", col)
+        self.assertEqual(done.returncode, 0, done.stderr.decode("ascii", "replace"))
+        self.assertIn(b"Wak\\u012b\\u02bf ibn al-Jarr\\u0101\\u1e25", done.stdout)
 
 
 if __name__ == "__main__":

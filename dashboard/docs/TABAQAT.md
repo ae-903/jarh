@@ -166,7 +166,9 @@ The generator (`dashboard/scripts/generate_dashboard_data.py`) writes three data
 | `tabaqat_review.json` | review queues, candidate duplicates, file inventory, blocking errors |
 | `tabaqat_profiles.json` | the parsed narrator profiles, loaded when a profile is first opened |
 
-The output is deterministic: the same commit always produces the same files, and the dataset version is a hash of their content.
+The output is deterministic: the same commit always produces the same files, and the dataset version is a hash of their content. Nothing of the machine that runs the build enters the data, and only the manifest records when the build ran.
+
+One input lies outside the working tree. The growth chart of the isnād dashboard is read from the git history, so the build needs the whole history. A shallow clone holds only part of it: the chart then has fewer points, the data says so, and the dataset version differs from the published one. `git fetch --unshallow` completes the history.
 
 ---
 
@@ -557,7 +559,7 @@ Python 3.11 or newer is all the build needs. Node.js and Playwright are needed f
 python3 dashboard/scripts/generate_dashboard_data.py
 ```
 
-This reads the repository and writes `dashboard/data/*.json` for both dashboards. The folder is ignored by git: generated data is never committed.
+This reads the repository and writes `dashboard/data/*.json` for both dashboards. The folder is ignored by git: generated data is never committed. The last line of the report gives the dataset version. For one commit it is the version the published site shows, provided the clone has the whole history (see section 5).
 
 ```bash
 python3 -m http.server 8000 --directory dashboard
@@ -615,7 +617,8 @@ Both suites also run against the unbuilt folder (`http://localhost:8000/`). A se
 | `test_tabaqat_schemes.py` | a generation is only ever a quoted statement; wording must name the generation; proposed, disputed and rejected statements; a second scheme |
 | `test_tabaqat_levels.py` | levels are counted inside one route; gaps, citations and breaks; no ʿĀʾisha is supplied; reproduced routes; repeated names |
 | `test_tabaqat_inputs.py` | supplementary lists, their placement and their stability under re-ordering; profiles; the file inventory; new folders |
-| `test_tabaqat_datasets.py` | deterministic output; regeneration after additions, changes and deletions; validation before anything is written |
+| `test_tabaqat_datasets.py` | deterministic output; regeneration after additions, changes and deletions; validation before anything is written; a console that cannot show the names does not stop a tool |
+| `test_history.py` | commit dates and the growth chart are the same whichever version of git built them; shallow clones are reported |
 | `test_tabaqat_repository.py` | the named cases of the real collection, read-only: `MUS-1422b` and `MUS-1422d`, `BUK-3896`, `TKK-1445`, `MSC-7376`, `MKM-3129`, `DUQ-1748`, `MKB-69` |
 | `tests/browser/tabaqat.cjs` | the published site in a real browser, desktop and mobile: nested paths, deep links, reload, every filter against the dataset, exports, the route cards, keyboard use, Arabic markup, failure states |
 | `test_deduplication.py`, `test_updates.py`, `test_parsing.py`, `test_repository_data.py`, `tests/browser/browser.cjs` | the isnād dashboard, unchanged in purpose |
