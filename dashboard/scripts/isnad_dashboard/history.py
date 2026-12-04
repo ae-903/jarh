@@ -16,11 +16,24 @@ README_RE = re.compile(r"(^|/)readme(\.[a-z0-9]+)?$", re.IGNORECASE)
 
 def _git(repo_root: Path, *args: str) -> str | None:
     try:
-        out = subprocess.run(["git", "-C", str(repo_root), *args], capture_output=True, text=True,
-                             timeout=60, check=True)
+        # Git writes its log output in UTF-8; decoding it as UTF-8 here keeps the result
+        # independent of the locale of the machine that runs the build.
+        out = subprocess.run(["git", "-C", str(repo_root), *args], capture_output=True, encoding="utf-8",
+                             errors="replace", timeout=60, check=True)
         return out.stdout
     except (OSError, subprocess.SubprocessError):
         return None
+
+
+def _iso_date(date: str) -> str:
+    """A strict ISO 8601 date as git printed it, with one spelling for the UTC offset.
+
+    Git writes the offset of a UTC date as "+00:00" in older versions and as "Z" in newer ones
+    (seen: 2.43 and 2.56).  The same commit must give the same data whichever git built it, so
+    "Z" is used for both.  A date in any other zone keeps the offset recorded in the commit.
+    """
+    date = date.strip()
+    return f"{date[:-6]}Z" if date.endswith("+00:00") else date
 
 
 def _is_narration_path(path: str) -> bool:
@@ -41,6 +54,7 @@ def commit_info(repo_root: Path) -> dict:
         out = _git(repo_root, "show", "-s", "--format=%cI%x1f%s", sha)
         if out and "\x1f" in out:
             date, subject = out.strip().split("\x1f", 1)
+            date = _iso_date(date)
     return {"sha": sha, "short": sha[:7] if sha else None, "date": date, "subject": subject}
 
 
@@ -72,7 +86,7 @@ def growth(repo_root: Path) -> dict:
             if current:
                 points.append({**current, "files": len(files)})
             sha, date = line[2:].split("\x1f", 1)
-            current = {"sha": sha[:7], "date": date}
+            current = {"sha": sha[:7], "date": _iso_date(date)}
             continue
         if not line.strip() or current is None:
             continue

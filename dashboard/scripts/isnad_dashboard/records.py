@@ -49,6 +49,7 @@ class ChainListEntry:
     raw: str
     line: int
     composite: bool = False         # entry itself contains an arrow chain
+    explicit_ids: list[str] = field(default_factory=list)   # canonical narrator IDs written in the entry
     is_compiler: bool = False
     is_gap: bool = False
     group_label: str | None = None  # e.g. "Transmitter of the compilation"
@@ -71,6 +72,7 @@ class Mention:
     listed_arabic: str | None = None
     list_evidence: str | None = None        # 'expansion' | 'variant' | 'same' | 'positional'
     role: str = "chain"                     # 'compiler-side' | 'chain'
+    listed_id: str | None = None            # canonical narrator ID written in the chain-list entry
 
     def to_dict(self) -> dict:
         d = self.element.to_dict()
@@ -203,7 +205,13 @@ def _split_bold_entry(raw: str) -> tuple[str, list[str]]:
     return f"{bold} — {name_en}", notes
 
 
+EXPLICIT_ID_TOKEN_RE = re.compile(r"[\(\[\{]\s*(N\d{6})\s*[\)\]\}]")
+
+
 def parse_chain_list_entry(raw: str, line: int, number: int | None) -> ChainListEntry:
+    explicit_ids = EXPLICIT_ID_TOKEN_RE.findall(raw)
+    if explicit_ids:
+        raw = collapse_ws(EXPLICIT_ID_TOKEN_RE.sub(" ", raw))
     name_part, extra_notes = _split_bold_entry(raw)
     text = strip_markdown(name_part)
     composite = bool(ARROW_RE.search(text))
@@ -230,7 +238,8 @@ def parse_chain_list_entry(raw: str, line: int, number: int | None) -> ChainList
         r"\binformant\b", " ".join(notes), re.IGNORECASE)
     is_gap = bool(GAP_RE.search(text)) or text.strip().startswith("[")
     return ChainListEntry(number=number, english=english, arabic=arabic, notes=notes, raw=raw.strip(),
-                          line=line, composite=composite, is_compiler=is_compiler, is_gap=is_gap)
+                          line=line, composite=composite, explicit_ids=explicit_ids,
+                          is_compiler=is_compiler, is_gap=is_gap)
 
 
 def parse_chain_lists(section: Section) -> list[ChainList]:
@@ -569,6 +578,8 @@ def _apply_chain_list(route: Route, chain_list: ChainList | None, issues: list[d
                 entry = chain_list.entries[li]
                 if entry.is_compiler and ei == 0:
                     mention.role = "compiler-side"
+                if len(entry.explicit_ids) == 1 and len(entry.english) <= 1:
+                    mention.listed_id = entry.explicit_ids[0]
                 if alt:
                     mention.listed_name = alt
                     el = mention.element

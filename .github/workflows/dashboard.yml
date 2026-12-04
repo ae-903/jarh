@@ -1,19 +1,18 @@
-name: Isnād Research Dashboard
+name: Isnād and Ṭabaqāt dashboards
 
-# Regenerates every dashboard statistic from narrations/ and redeploys the site
-# whenever narration data or the dashboard changes on the default branch.
+# Regenerates every statistic of both dashboards from the repository's research files and
+# redeploys the site.  One site holds both: the isnād dashboard at its root and the Ṭabaqāt
+# dashboard in tabaqat/.
+#
+# The triggers are deliberately broad.  Every change on the default branch rebuilds, whatever
+# folder it touches: the narration records, the narrator profiles, the supplementary lists
+# (muallaq/, mursal_reports/, muntaqi_reports/), the reference files and any folder added later
+# are all inventoried by the build, so a path list here could only make the site miss a change.
+# The build is deterministic: the same commit always produces the same data.
 on:
   push:
     branches: [main]
-    paths:
-      - "narrations/**"
-      - "dashboard/**"
-      - ".github/workflows/dashboard.yml"
   pull_request:
-    paths:
-      - "narrations/**"
-      - "dashboard/**"
-      - ".github/workflows/dashboard.yml"
   workflow_dispatch:
 
 permissions:
@@ -45,10 +44,15 @@ jobs:
       - name: Run unit, deduplication and data tests
         run: python -m unittest discover -s dashboard/tests -p "test_*.py" -v
 
-      - name: Scan narrations/, resolve identities, deduplicate isnāds and generate data
+      # Reads the narration records, the narrator profiles and the supplementary lists, resolves
+      # every mention against the narrator register and validates the result.  The step fails,
+      # and nothing is deployed, when the data is inconsistent or the register, the classifications
+      # or the collection list contain an integrity error; the previous deployment then stays online.
+      - name: Generate and validate the data of both dashboards
         run: python dashboard/scripts/generate_dashboard_data.py --branch "${{ github.ref_name }}"
 
-      - name: Build static site
+      # Both entry points go into one site; the build fails on a broken local reference.
+      - name: Build static site (isnād dashboard and tabaqat/)
         run: python dashboard/scripts/build_site.py --no-generate --out dashboard/_site/jarh
 
       - name: Set up Node.js for browser tests
@@ -56,13 +60,16 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Browser tests (all sections, desktop and mobile)
+      # The site is served under /jarh/ exactly as on GitHub Pages, so the nested relative paths,
+      # the deep links and a reload of tabaqat/ are tested as they will be published.
+      - name: Browser tests (both dashboards, desktop and mobile)
         run: |
           npm install --no-save --no-audit --no-fund --prefix dashboard/tests/browser playwright@1.63.0
           (cd dashboard/tests/browser && npx playwright install chromium)
           python -m http.server 8080 --bind 127.0.0.1 --directory dashboard/_site > /dev/null 2>&1 &
           sleep 2
           node dashboard/tests/browser/browser.cjs http://127.0.0.1:8080/jarh/
+          node dashboard/tests/browser/tabaqat.cjs http://127.0.0.1:8080/jarh/
 
       - name: Write job summary
         if: always()
@@ -85,6 +92,31 @@ jobs:
               print(f"| {label} | {c[k]} | {p[k]} |")
           q = s["quality"]
           print(f"\nData quality: {q['errors']} errors, {q['warnings']} warnings, {q['issues']} items in total.")
+          if (d / "tabaqat.json").exists():
+              t = json.loads((d / "tabaqat.json").read_text())["metrics"]
+              r = json.loads((d / "tabaqat_review.json").read_text())
+              st = t["routes_by_status"]
+              print("\n## Ṭabaqāt dashboard dataset")
+              print("| Metric | Value |\n|---|---:|")
+              for label, value in [
+                  ("Identified narrators (one permanent ID each)", t["narrators"]),
+                  ("Assigned ṭabaqa (quoted from the source)", t["assigned"]),
+                  ("Awaiting classification", t["awaiting_classification"]),
+                  ("No generation stated in the source", t["no_generation_in_source"]),
+                  ("Documentary narration records", t["records"]),
+                  ("Recorded routes (independent / reproduced)", f"{t['routes_independent']} / {t['routes_borrowed']}"),
+                  ("Routes with exact levels / exact up to a break / not anchored",
+                   f"{st.get('exact', 0)} / {st.get('partial', 0)} / {st.get('unanchored', 0)}"),
+                  ("Resolved mentions", t["mentions"]["resolved"]),
+                  ("Unresolved mentions (not counted as people)", t["unresolved_mentions"]),
+                  ("Supplementary annotations (never counted as records)", sum(t["annotations"].values())),
+              ]:
+                  print(f"| {label} | {value} |")
+              print("\nReview queues: " + ", ".join(f"{x['label']} {x['count']}" for x in r["queues"]) + ".")
+              if r["blocking"]:
+                  print(f"\n**{len(r['blocking'])} blocking error(s): nothing was deployed.**")
+                  for item in r["blocking"][:20]:
+                      print(f"- {item['title']}")
           EOF
 
       - name: Upload GitHub Pages artifact

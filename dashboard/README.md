@@ -1,10 +1,17 @@
 # Isnād Research Dashboard
 
-**Live dashboard:** <https://ae-903.github.io/jarh/> (see [Deployment and privacy](#deployment-and-privacy): it goes live once the repository owner enables it).
+One site holds two dashboards, built together from the repository's research files:
 
-For collaborators, open the link. The page always shows the latest successfully deployed data. You don't need to clone anything, install anything or run any commands.
+| Dashboard | Address | Guide |
+|---|---|---|
+| **Isnād dashboard**: narrations, isnāds, unique chains, books and the transmission network | <https://ae-903.github.io/jarh/> | this file |
+| **Ṭabaqāt dashboard**: who each narrator is, the generation (ṭabaqa) quoted for each from *Taqrīb al-Tahdhīb*, and each narrator's distance from ʿĀʾisha route by route | <https://ae-903.github.io/jarh/tabaqat/> | [docs/TABAQAT.md](docs/TABAQAT.md) |
 
-The dashboard reads the repository's `narrations/` directory and lets you explore every narration, every recorded isnād, every narrator and every hadith book. It separates **how many chains were recorded** (occurrences) from **how many genuinely distinct chains there are** (unique isnāds). It also draws a global, interactive transmission network.
+For collaborators, open a link. The pages always show the latest successfully deployed data. You don't need to clone anything, install anything or run any commands. See [Deployment and privacy](#deployment-and-privacy) for when the site is published.
+
+The isnād dashboard reads the repository's `narrations/` directory and lets you explore every narration, every recorded isnād, every narrator and every hadith book. It separates **how many chains were recorded** (occurrences) from **how many genuinely distinct chains there are** (unique isnāds). It also draws a global, interactive transmission network.
+
+Both dashboards take narrator identity from one register, `dashboard/config/narrator_identities.toml`. How to add a name, a classification, a list entry or new research is described in [docs/TABAQAT.md](docs/TABAQAT.md).
 
 ---
 
@@ -46,17 +53,19 @@ At the top right you can switch between two **identity standards**: **Confirmed*
 ## How the data stays up to date
 
 ```
-narrations/ changes ─► pushed or merged to main ─► GitHub Actions (.github/workflows/dashboard.yml)
+any change ─► pushed or merged to main ─► GitHub Actions (.github/workflows/dashboard.yml)
    1. checks out the repository (full history)
    2. runs the unit, deduplication and real-data tests
-   3. scans narrations/ recursively, parses and validates every record
-   4. resolves narrator identities, recalculates canonical isnāds, duplicates, overlaps and all statistics
-   5. builds the static site (versioned assets) and runs browser tests on every section
-   6. deploys it ─► the same permanent URL now shows the new data
+   3. scans narrations/ recursively, parses and validates every record; reads the narrator profiles
+      and the supplementary lists; inventories every other folder
+   4. resolves narrator identities, recalculates canonical isnāds, duplicates, overlaps and all statistics,
+      the ṭabaqa classifications and the transmission levels
+   5. builds the static site (both dashboards, versioned assets) and runs the browser tests of both
+   6. deploys it ─► the same permanent URLs now show the new data
 ```
 
-* The workflow runs automatically for any change under `narrations/` or `dashboard/`, and for changes to the workflow itself.
-* You can run it by hand under **Actions → Isnād Research Dashboard → Run workflow** (`workflow_dispatch`).
+* The workflow runs automatically for **every** change on `main`, whatever folder it touches, and builds and tests every pull request without deploying it. The triggers have no path list, so a change in a folder added later cannot be missed.
+* You can run it by hand under **Actions → Isnād and Ṭabaqāt dashboards → Run workflow** (`workflow_dispatch`).
 * Generated data is **never committed**. It is rebuilt from scratch on every run, so additions, edits, renames, moves and deletions are all reflected and nothing stale remains.
 * Runs on `main` are queued one after another, and the deploy job skips itself if a newer commit already exists. An older dataset can therefore never replace a newer one.
 * If any step fails, nothing is deployed and the last successful deployment stays online. The run log and the job summary show what failed.
@@ -66,7 +75,7 @@ narrations/ changes ─► pushed or merged to main ─► GitHub Actions (.gith
 
 ## Counting methodology
 
-The only data source is **`narrations/`**. Other directories (`narrators/`, `master-pdfs/`, …) are never read. The dashboard's own configuration in `dashboard/config/` records scholarly decisions (see below).
+The only source of narration records, isnāds and counts is **`narrations/`**. The other research folders never add a record or an isnād: `narrators/` and the supplementary lists (`muallaq/`, `muntaqi_reports/`, `mursal_reports/`) are read by the Ṭabaqāt dashboard as profiles and as annotations on existing records, and `master-pdfs/` is listed but not machine-read (see [docs/TABAQAT.md](docs/TABAQAT.md)). The dashboards' own configuration in `dashboard/config/` records scholarly decisions (see below).
 
 ### Narration records
 
@@ -179,7 +188,11 @@ Shared *segments* are never counted as duplicates. Overlap is analysed separatel
 
 ## Narrator identity resolution
 
-Narration files contain no narrator IDs, so identity is resolved from names. This is done conservatively and every decision records its evidence. There are two standards.
+Identity is resolved conservatively and every decision records its evidence.
+
+**The narrator register comes first.** `dashboard/config/narrator_identities.toml` gives every person one permanent narrator ID. A mention that the register resolves (through an ID written in the narration file, a reviewed mapping, a record-scoped alias or a global alias) receives that ID, and the name-based rules below are not applied to it. The register, its resolution order and the way to extend it are described in [docs/TABAQAT.md](docs/TABAQAT.md#6-narrator-identity-the-register).
+
+The rules below apply to the mentions the register leaves unresolved. There are two standards.
 
 ### Confirmed standard (default, authoritative)
 
@@ -195,7 +208,7 @@ Two mentions are the same narrator only if one of the following holds:
    * the name at the same position in the record's numbered *Chain of Transmission*, accepted only when the names are structurally compatible;
    * the record's *Compiler* field, for the collector heading the chain.
 3. **Full structural agreement.** A form of three or more components agrees in kunya, ism, nasab (in order) and nisbas with exactly one longer form, which only adds components. For example, `Abū Bakr Aḥmad ibn al-Ḥusayn al-Bayhaqī` matches `… ibn al-Ḥusayn ibn ʿAlī al-Bayhaqī`.
-4. **The scholarly register** (`dashboard/config/narrator_identities.toml`, `status = "confirmed"`).
+4. **The scholarly register** (`dashboard/config/narrator_identities.toml`, `status = "accepted"`; the older spelling `"confirmed"` is read as the same).
 
 **Short or common names stay separate.** Short name forms (a single component such as `Ibrāhīm`, `Maʿmar`, `al-Zuhrī`, `Abū Muʿāwiya`) and very common two-part names (`Muḥammad ibn ʿAmr`, `Isḥāq ibn Ibrāhīm`) are **not** merged across records unless one of the rules above applies. Each is kept as a separate, *record-scoped* identity (shown in amber) and makes its occurrence unclassified. The unique count under this standard is therefore an upper bound.
 
@@ -261,8 +274,12 @@ Contribution(a)          : number of isnāds attested only in book a
 
 ## Recording scholarly decisions (`dashboard/config`)
 
-* `narrator_identities.toml` contains `[[identity]]` entries (with optional `records = [...]` scoping for short names) and `[[distinct]]` entries that block wrong potential matches. The file itself documents the format and gives examples.
+* `narrator_identities.toml` is the narrator register: one `[[identity]]` per person with a permanent ID, global aliases, record-scoped aliases (`[[identity.scoped]]`), reviewed occurrence mappings (`[[mapping]]`), `[[distinct]]` rules that keep people apart and `[[possible_duplicate]]` notes. The file itself documents the format.
+* `tabaqat.toml` holds the ṭabaqa scheme, the quoted classifications and the recorded lookups.
+* `collections.toml` lists the folders the build reads, the adapter for each and the annotation types.
 * `sources.toml` holds prefix aliases and title overrides.
+
+[docs/TABAQAT.md](docs/TABAQAT.md) explains each file with recipes, and `python3 dashboard/scripts/suggest_register_entries.py` prints ready-to-paste register entries for the names that are not resolved yet.
 
 These files are version-controlled, so every decision is traceable in git history. They are applied automatically by the next build. Nothing in `narrations/` is ever modified.
 
@@ -270,7 +287,11 @@ These files are version-controlled, so every decision is traceable in git histor
 
 ## Deployment and privacy
 
-**The repository is private.** For a private repository owned by a personal account, GitHub Pages:
+One deployment publishes both dashboards: the isnād dashboard at the root of the site and the Ṭabaqāt dashboard in `tabaqat/`.
+
+**A public repository is published by every successful run on `main`.** On 4 December 2026 the repository was public and GitHub Pages was enabled for it.
+
+**A private repository is published only on an explicit decision.** For a private repository owned by a personal account, GitHub Pages:
 
 * requires GitHub Pro;
 * produces a **publicly accessible** site, because access-controlled ("private") Pages exist only for organisations on GitHub Enterprise Cloud.
@@ -281,7 +302,7 @@ To avoid publishing private research data by accident, the deploy job **does not
 
 1. Settings → Pages → *Build and deployment* → Source: **GitHub Actions**.
 2. If the repository stays private: Settings → Secrets and variables → Actions → **Variables** → New repository variable `DASHBOARD_ALLOW_PAGES_DEPLOY` = `true`. Setting it is the explicit approval.
-3. Actions → *Isnād Research Dashboard* → **Run workflow** (or push any change). The deploy job prints the URL.
+3. Actions → *Isnād and Ṭabaqāt dashboards* → **Run workflow** (or push any change). The deploy job prints the URL.
 
 **Option B: access-controlled hosting on Cloudflare Pages with Cloudflare Access (free for small teams).** This gives the same permanent link and automatic updates, but visitors must log in.
 
@@ -299,14 +320,15 @@ The site sets `noindex` and makes no third-party requests. All libraries are ser
 The steps need Python 3.11 or newer and nothing else. Node.js and Playwright are only needed for the browser tests.
 
 ```bash
-python dashboard/scripts/generate_dashboard_data.py          # writes dashboard/data/*.json
-python -m http.server 8000 --directory dashboard             # open http://localhost:8000/
-python -m unittest discover -s dashboard/tests -p "test_*.py"  # 49 tests
+python dashboard/scripts/generate_dashboard_data.py          # writes dashboard/data/*.json for both dashboards
+python -m http.server 8000 --directory dashboard             # http://localhost:8000/ and http://localhost:8000/tabaqat/
+python -m unittest discover -s dashboard/tests -p "test_*.py"  # 214 tests
 python dashboard/scripts/build_site.py                       # assembled site in dashboard/_site/
-node dashboard/tests/browser/browser.cjs http://localhost:8000/   # browser tests (needs Playwright)
+node dashboard/tests/browser/browser.cjs http://localhost:8000/   # browser tests of the isnād dashboard (needs Playwright)
+node dashboard/tests/browser/tabaqat.cjs http://localhost:8000/   # browser tests of the Ṭabaqāt dashboard
 ```
 
-`generate_dashboard_data.py --check` validates without writing, and exits with status 1 if the generated data is internally inconsistent.
+`generate_dashboard_data.py --check` validates without writing, and exits with status 1 if the generated data is internally inconsistent or if the register, the classifications or the list of collections contain an integrity error.
 
 **Tests** (all use temporary fixtures; the real data is only read):
 
@@ -314,6 +336,8 @@ node dashboard/tests/browser/browser.cjs http://localhost:8000/   # browser test
 * `test_updates.py`: additions, edits, deletions, renames and moves.
 * `test_parsing.py`: the parser and name normalisation.
 * `test_repository_data.py`: independent checks against the real `narrations/`.
+* `test_history.py`: commit dates and the growth chart are the same whichever version of git built them.
+* `test_tabaqat_*.py` and `tests/browser/tabaqat.cjs`: the Ṭabaqāt dashboard (identity, classifications, levels, inputs, datasets, the real collection, the published site). See [docs/TABAQAT.md](docs/TABAQAT.md#12-running-locally-and-testing).
 
 ---
 
@@ -322,17 +346,19 @@ node dashboard/tests/browser/browser.cjs http://localhost:8000/   # browser test
 | Symptom | Fix |
 |---|---|
 | Workflow failed at *tests* | Open the run log. A failing test names the scenario. If the narration format changed, the parser may need an update. |
-| Workflow failed at *generate* with "internal validation" | The listed inconsistency is a bug in the generator. Fix it before deploying; the previous deployment stays online. |
+| Workflow failed at *generate* with "internal validation" | A line that begins `blocking [...]` names an integrity error in `dashboard/config/` or in a narrator ID written in a record: one ID for two people, an alias accepted for two people, a reference to an ID that does not exist, an accepted classification without its quotation. Correct the entry it names; see [docs/TABAQAT.md](docs/TABAQAT.md#11-what-stops-publication-and-what-does-not). Any other listed inconsistency is a bug in the generator. Either way the previous deployment stays online. |
 | Deploy job skipped | For a private repository, set `DASHBOARD_ALLOW_PAGES_DEPLOY` (see above). The job also skips when a newer commit exists, because that commit's run deploys instead. |
 | Deploy failed: "Get Pages site failed" | GitHub Pages is not enabled with Source = GitHub Actions. |
 | Page says the data could not be loaded | The deployment is incomplete; re-run the workflow. Locally, run the generator first and serve the folder over HTTP rather than opening the file directly. |
 | A record is missing | Check *Audit → Issues* for "file-not-parsed" or "missing-flow-section". |
+| A name is not recognised on the Ṭabaqāt dashboard | It is listed under *Review → Unresolved mentions*. Run `python3 dashboard/scripts/suggest_register_entries.py --record <ID>` and add the entry to the register. |
+| A new folder is not read | Add it to `dashboard/config/collections.toml`. Until then its files are listed under *Review → Files and formats* as "not configured". |
 
 ---
 
 ## Known limitations
 
-* **Conservative identity resolution.** The narration files carry no narrator IDs, so identity is inferred from names. The confirmed standard leaves many short names (e.g. "ʿĀʾisha", "Abū Muʿāwiya") unresolved until a scholar confirms them in the register; the identity-review queue shows the impact of each.
+* **Conservative identity resolution.** A short or shared name (e.g. "Sufyān", "Abū Kurayb") is resolved only where the register records, with evidence, who is meant in that record. Mentions without such an entry stay unresolved and make their occurrence unclassified; the identity-review queue shows the impact of each.
 * **Complete chains rarely repeat exactly.** Complete isnāds include each book's own collector, so exact repeats across books are rare. Most repetition appears in core routes and shared segments, which the dashboard reports separately.
 * **Compiler-side boundary.** This depends on each record's documentation. It is undetermined where a record's chain list cannot be aligned with its flow.
 * **Commentary chains are not counted.** Chains mentioned only in commentary or comparison sections are not occurrences.
@@ -345,14 +371,18 @@ node dashboard/tests/browser/browser.cjs http://localhost:8000/   # browser test
 
 ```
 dashboard/
-├── index.html, css/, js/ (app, store, table, charts, common, views/*)   static front end
+├── index.html, css/, js/ (app, store, table, charts, common, views/*)   isnād dashboard (static front end)
+├── tabaqat/ (index.html, css/, js/: app, state, data, filters, drawer, ui, views/*)   Ṭabaqāt dashboard
 ├── assets/ (favicon, vendor/: Chart.js, Cytoscape.js, dagre, cytoscape-dagre + licences)
-├── config/ (narrator_identities.toml, sources.toml)                     scholarly decisions
+├── config/ (narrator_identities.toml, tabaqat.toml, collections.toml, sources.toml)   scholarly decisions
+├── docs/TABAQAT.md                     guide to the Ṭabaqāt dashboard and to contributing
 ├── data/   (generated JSON; git-ignored)
 ├── scripts/
-│   ├── generate_dashboard_data.py      scan → parse → resolve → deduplicate → validate → write
-│   ├── build_site.py                   assemble the static site with versioned assets
-│   └── isnad_dashboard/                markdown, flows, records, discovery, identity, analysis, pipeline, output, history, metrics
-└── tests/  (unittest suites + browser/ Playwright checks)
+│   ├── generate_dashboard_data.py      scan → parse → resolve → deduplicate → classify → validate → write
+│   ├── build_site.py                   assemble the static site (both dashboards) with versioned assets
+│   ├── suggest_register_entries.py     ready-to-paste register entries for unresolved names
+│   └── isnad_dashboard/                markdown, flows, records, discovery, identity, analysis, pipeline, output, history, metrics,
+│                                       register, canonical, schemes, levels, annotations, profiles, inventory, tabaqat
+└── tests/  (unittest suites + browser/ Playwright checks of both dashboards)
 .github/workflows/dashboard.yml         build, test and deploy on every change
 ```

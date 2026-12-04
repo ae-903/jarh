@@ -37,6 +37,9 @@ export function clear(el) {
 export function safeHref(url) {
   const s = String(url || "");
   if (s.startsWith("#") || s.startsWith("https://github.com/") || s.startsWith("./") || /^[a-z0-9_.\/-]+$/i.test(s)) return s;
+  // A relative path with a query or a fragment ("../#/network").  No scheme can hide in it: the
+  // part before the "?" or "#" holds no colon, and it does not start with "//".
+  if (/^(?!\/\/)[a-z0-9_.\/-]+[?#][^\s"'<>]*$/i.test(s)) return s;
   if (s.startsWith("https://") && !/[\s"'<>]/.test(s)) return s;
   return "#";
 }
@@ -74,7 +77,8 @@ export function normalise(s) {
 export function download(filename, content, type = "text/plain;charset=utf-8") {
   const blob = content instanceof Blob ? content : new Blob([content], { type });
   const url = URL.createObjectURL(blob);
-  const a = h("a", { href: "#", download: filename });
+  // The link only carries the download: it is kept out of sight and out of the keyboard's way.
+  const a = h("a", { href: "#", download: filename, tabindex: "-1", "aria-hidden": "true", style: { display: "none" } });
   a.href = url;
   document.body.appendChild(a);
   a.click();

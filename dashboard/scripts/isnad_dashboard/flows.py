@@ -71,6 +71,7 @@ class Element:
     aliases: list[str] = field(default_factory=list)   # names given in parentheses
     notes: list[str] = field(default_factory=list)     # parenthetical notes
     citation: bool = False          # parenthetical marks a citation (no direct hearing)
+    explicit_id: str | None = None  # canonical narrator ID written in the file, e.g. "(N000001)"
 
     def to_dict(self) -> dict:
         return {
@@ -225,11 +226,23 @@ def expand_flow_line(text: str) -> list[ExpandedRoute]:
 
 PAREN_RE = re.compile(r"\(([^()]*)\)")
 INNER_BRACKET_RE = re.compile(r"\[([^\[\]]*)\]")
+# A canonical narrator ID written next to a name: "(N000001)", "[N000001]" or "{N000001}".
+# The bracket must contain nothing but the ID, so ordinary notes are never affected.
+EXPLICIT_ID_RE = re.compile(r"[\(\[\{]\s*(N\d{6})\s*[\)\]\}]")
+
+
+def extract_explicit_id(text: str) -> tuple[str, str | None]:
+    """Remove an explicit narrator-ID token from ``text``; return (text, id)."""
+    found = EXPLICIT_ID_RE.findall(text)
+    if not found:
+        return text, None
+    return collapse_ws(EXPLICIT_ID_RE.sub(" ", text)), found[0]
 
 
 def classify_element(text: str) -> Element:
     raw = collapse_ws(nfc(text).replace("**", "")).strip(" ,;:")
-    body = raw
+    body, explicit_id = extract_explicit_id(raw)
+    body = body.strip(" ,;:")
     stripped = body.strip()
 
     # Whole element in square brackets: a placeholder for omitted transmitters.
@@ -277,7 +290,7 @@ def classify_element(text: str) -> Element:
     else:
         kind = "narrator"
     return Element(raw=raw, kind=kind, name=body or raw, expanded=expanded,
-                   aliases=aliases, notes=notes, citation=citation)
+                   aliases=aliases, notes=notes, citation=citation, explicit_id=explicit_id)
 
 
 def arabic_element_name(text: str) -> str:

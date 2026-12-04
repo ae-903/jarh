@@ -9,37 +9,53 @@ from pathlib import Path
 
 from . import METHODOLOGY_VERSION, SCHEMA_VERSION
 from .analysis import RELATION_LABELS, STANDARDS, Analysis, build_occurrences
+from .annotations import load_annotations
+from .canonical import resolve_canonical
 from .discovery import discover, resolve_sources
 from .history import commit_info, growth, repository_slug
-from .identity import load_register, resolve_identities
+from .identity import resolve_identities
+from .inventory import build_inventory, load_collections
 from .metrics import METRIC_DEFINITIONS
+from .profiles import load_profiles
+from .register import legacy_register, load_canonical_register
+from .schemes import load_tabaqat_config
+from .tabaqat import build_tabaqat
 from .text import content_tokens, name_specificity
 
 SEVERITY_ORDER = {"error": 0, "warning": 1, "info": 2}
 
 
-def load_config(config_dir: Path | None) -> tuple[dict, dict, list[dict]]:
-    """Read the dashboard's own configuration (never narration data)."""
+CONFIG_FILES = {"register": "narrator_identities.toml", "sources": "sources.toml",
+                "collections": "collections.toml", "tabaqat": "tabaqat.toml"}
+
+
+def load_all_config(config_dir: Path | None) -> tuple[dict[str, dict], list[dict]]:
+    """Read the dashboards' own configuration (never research data).
+
+    A configuration file that cannot be parsed blocks publication: building
+    without the register or the classification file would silently change who
+    is counted as whom.
+    """
     issues: list[dict] = []
-    register_data: dict = {}
-    sources_data: dict = {}
+    data: dict[str, dict] = {key: {} for key in CONFIG_FILES}
     if config_dir is None:
-        return register_data, sources_data, issues
-    for name, target in (("narrator_identities.toml", "register"), ("sources.toml", "sources")):
+        return data, issues
+    for key, name in CONFIG_FILES.items():
         path = config_dir / name
         if not path.exists():
             continue
         try:
-            data = tomllib.loads(path.read_text(encoding="utf-8"))
+            data[key] = tomllib.loads(path.read_text(encoding="utf-8"))
         except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
-            issues.append({"code": "config-invalid", "severity": "error", "category": "data-error",
+            issues.append({"code": "config-invalid", "severity": "error", "category": "data-error", "blocking": True,
                            "path": f"dashboard/config/{name}", "message": f"Configuration file could not be read: {exc}"})
-            continue
-        if target == "register":
-            register_data = data
-        else:
-            sources_data = data
-    return register_data, sources_data, issues
+    return data, issues
+
+
+def load_config(config_dir: Path | None) -> tuple[dict, dict, list[dict]]:
+    """Register and source configuration (kept for callers of the original API)."""
+    data, issues = load_all_config(config_dir)
+    return data["register"], data["sources"], issues
 
 
 def _source_compiler_by_path(records, record_source, sources) -> dict[str, str | None]:
@@ -67,7 +83,8 @@ def generate(narrations_dir: Path, repo_root: Path, config_dir: Path | None = No
              commit: dict | None = None, slug: str | None = None, branch: str | None = None,
              generated_at: str | None = None, include_history: bool = True) -> dict:
     """Return ``{filename: json-serialisable object}`` for every dataset."""
-    register_data, sources_config, config_issues = load_config(config_dir)
+    config, config_issues = load_all_config(config_dir)
+    register_data, sources_config = config["register"], config["sources"]
     found = discover(narrations_dir, repo_root)
     # A narration ID used by several files: keep occurrence identifiers unique
     # (the first file in path order is the counted one; see build_occurrences).
@@ -79,9 +96,32 @@ def generate(narrations_dir: Path, repo_root: Path, config_dir: Path | None = No
                 route.occurrence_id = f"{route.occurrence_id}~file{id_uses[rec.narration_id]}"
     sources, record_source, source_issues = resolve_sources(found.records, found.folders, sources_config)
     _fill_boundaries_from_source(found.records, record_source, sources)
-    register = load_register(register_data)
-    ir = resolve_identities(found.records, register, _source_compiler_by_path(found.records, record_source, sources))
+    # One register for both dashboards: the canonical register decides which
+    # mentions denote the same person; name-based matching only handles the rest.
+    creg = load_canonical_register(register_data)
+    register = legacy_register(creg)
+    compilers = _source_compiler_by_path(found.records, record_source, sources)
+    canon = resolve_canonical(found.records, creg, compilers)
+    ir = resolve_identities(found.records, register, compilers, canonical=canon, creg=creg)
     occs, occ_issues = build_occurrences(found.records, record_source, ir)
+
+    # Other collections: narrator profiles, supplementary lists, reference files.
+    specs, collection_issues = load_collections(config["collections"], repo_root, narrations_dir)
+    profile_set = load_profiles(repo_root, [s for s in specs if s.adapter == "profiles"])
+    annotation_set = load_annotations(repo_root, [s for s in specs if s.adapter == "annotation-table"],
+                                      found.records, creg, canon, compilers,
+                                      (config["collections"] or {}).get("annotation_type"))
+    read_status: dict[str, tuple[str, str]] = {}
+    for rec in found.records:
+        read_status[rec.path] = ("read", f"narration record, {len(rec.routes)} recorded route{'' if len(rec.routes) == 1 else 's'}")
+    for skipped in found.skipped:
+        read_status[skipped["path"]] = ("not-read", skipped["reason"])
+    for meta in found.folders.values():
+        read_status[meta.path] = ("documentation", "source description (README)")
+    read_status.update(profile_set.read_status)
+    read_status.update(annotation_set.read_status)
+    inventory = build_inventory(repo_root, specs, read_status)
+    tabaqat_config = load_tabaqat_config(config["tabaqat"], creg)
 
     analyses = {std: Analysis(occs, ir, std) for std in STANDARDS}
     chains = {std: {"complete": analyses[std].chains("complete"), "core": analyses[std].chains("core")}
@@ -357,8 +397,19 @@ def generate(narrations_dir: Path, repo_root: Path, config_dir: Path | None = No
 
     # ------------------------------------------------------------------ quality
     issues: list[dict] = []
-    for item in config_issues + register.issues + found.issues:
+    for item in config_issues + found.issues:
         issues.append({"category": "data-error", **item})
+    # Integrity of the register, the classifications and the collection list:
+    # an error here would change who is counted as whom, so it blocks publication.
+    for item in creg.issues + canon.issues + tabaqat_config.issues + collection_issues:
+        issues.append({"category": "needs-review" if item["severity"] == "info" else "data-error",
+                       "blocking": item["severity"] == "error", **item})
+    for item in profile_set.issues + annotation_set.issues + inventory.issues:
+        issues.append({"category": "needs-review", "blocking": item.get("code") == "profile-duplicate-id", **item})
+    tabaqat = build_tabaqat(found.records, occs, record_source, sources, creg, canon, tabaqat_config,
+                            profile_set, annotation_set, inventory, extra_issues=issues)
+    for item in tabaqat.issues:
+        issues.append({"category": "needs-review", **item})
     for item in source_issues:
         cat = "needs-review" if item["severity"] == "warning" else "scholarly-feature"
         issues.append({"category": cat, **item})
@@ -407,15 +458,19 @@ def generate(narrations_dir: Path, repo_root: Path, config_dir: Path | None = No
         item.setdefault("path", None)
         item.setdefault("narration_id", None)
         item.setdefault("line", None)
+        item.setdefault("blocking", False)
     issues.sort(key=lambda i: (SEVERITY_ORDER.get(i["severity"], 9), i["code"], i.get("path") or "", i.get("line") or 0))
-    records_with_issues = {i["path"] for i in issues if i.get("path") and i["severity"] in {"error", "warning"}}
+    record_paths = {rec.path for rec in found.records}
+    records_with_issues = {i["path"] for i in issues if i.get("path") in record_paths
+                           and i["severity"] in {"error", "warning"}}
     quality_out = {
         "issues": issues,
+        "blocking": [i for i in issues if i["blocking"]],
         "counts": {"by_severity": dict(Counter(i["severity"] for i in issues)),
                    "by_category": dict(Counter(i["category"] for i in issues)),
                    "by_code": dict(sorted(Counter(i["code"] for i in issues).items()))},
         "records_with_issues": len(records_with_issues),
-        "records_with_any_issue": len({i["path"] for i in issues if i.get("path")}),
+        "records_with_any_issue": len({i["path"] for i in issues if i.get("path") in record_paths}),
         "skipped_files": found.skipped,
         "commentary_chain_lines": sum(r.commentary_chain_lines for r in found.records),
     }
@@ -491,7 +546,11 @@ def generate(narrations_dir: Path, repo_root: Path, config_dir: Path | None = No
             "potential_links": len(ir.potential_links),
             "ambiguous_multiple": sum(1 for a in ir.ambiguous if a["candidate_count"] > 1),
             "unmatched_short_forms": sum(1 for a in ir.ambiguous if a["candidate_count"] == 0),
-            "register_entries": len(register.entries),
+            "register_entries": len(creg.identities),
+            "register_accepted": sum(1 for i in creg.identities.values() if i.status == "accepted"),
+            "register_resolved_mentions": sum(1 for r in canon.resolutions.values() if r.id),
+            "register_unresolved_mentions": sum(1 for r in canon.resolutions.values()
+                                                if r.kind == "narrator" and not r.id),
         },
         "quality": {"issues": len(issues), "errors": sum(1 for i in issues if i["severity"] == "error"),
                     "warnings": sum(1 for i in issues if i["severity"] == "warning"),
@@ -518,13 +577,14 @@ def generate(narrations_dir: Path, repo_root: Path, config_dir: Path | None = No
             "occurrences_unresolved": summaries["confirmed"]["occurrences_unresolved"],
             "sources": len(sources),
             "issues": len(issues),
+            **tabaqat.manifest_counts,
         },
     }
     narration_rows = []
     occ_by_record = defaultdict(list)
     for o in occs:
         occ_by_record[o.record.path].append(o.route.occurrence_id)
-    issue_count = Counter(i["path"] for i in issues if i.get("path"))
+    issue_count = Counter(i["path"] for i in issues if i.get("path") in record_paths)
     for rec in found.records:
         narration_rows.append({
             "id": rec.narration_id, "path": rec.path, "folder": rec.folder, "title": rec.title,
@@ -547,4 +607,5 @@ def generate(narrations_dir: Path, repo_root: Path, config_dir: Path | None = No
         "audit.json": audit_out,
         "quality.json": quality_out,
         "stats.json": stats_out,
+        **tabaqat.datasets,
     }

@@ -1,58 +1,3569 @@
-# Scholarly narrator identity register for the Isnād Research Dashboard
-# =======================================================================
+# Canonical narrator register
+# ===========================
 #
-# The dashboard never decides on its own that two *differently written* narrator
-# names denote the same person unless the narration record itself documents it
-# (see dashboard/README.md, "Narrator identity resolution").  This file is where
-# the research team records identity decisions that the records do not document.
+# One historical person = one permanent narrator ID.  This file is the ONLY place where the
+# dashboards learn that two differently written names denote the same person; nothing is ever
+# merged because two names merely look alike.
 #
-# Every entry is applied automatically by the next dashboard build (GitHub
-# Actions regenerates the data on every push to the default branch).  Nothing in
-# narrations/ is ever modified.
+# How a narrator mention is resolved (fixed order):
 #
-# The "Data quality & audit" page of the dashboard lists every unresolved name
-# form, ranked by how many isnād occurrences it affects, with the identity the
-# provisional standard would choose.  Copy a decision from there into this file.
+#   1. an explicit narrator ID written in the narration file, e.g. "Hishām (N000001)";
+#   2. a reviewed [[mapping]] for that occurrence (record + position and/or form);
+#   3. a record-scoped alias  ([[identity.scoped]]: the form counts only in the listed records);
+#   4. a global alias         (name / full_name / aliases: the form counts everywhere).
 #
-# -------------------------------------------------------------------------
-# [[identity]]  – one narrator
+# A mention is looked up through the forms the record itself documents for it (recorded form,
+# bracketed expansion, chain list, compiler field).  Comparison ignores only spelling conventions
+# (letter case, apostrophe glyphs, "b."/"ibn", final -a/-ah); diacritics are significant.
+# A mention that matches nothing stays an unresolved review item — it is never turned into a person.
 #
-#   id        optional stable identifier shown in the dashboard (for example a
-#             profile ID such as "N000001"); omit it to let the dashboard
-#             generate one
-#   name      preferred display name (it is also treated as one of the forms)
-#   arabic    optional Arabic name
-#   aliases   other written forms that denote this narrator (any spelling)
-#   records   optional list of narration IDs; when given, the aliases apply
-#             ONLY inside those records (use this for short names such as
-#             "Ibrāhīm" or "Ḥammād" that denote different people elsewhere)
-#   status    "confirmed" – used by the confirmed (conservative) standard
-#             "proposed"  – only used by the provisional standard
-#   evidence  your justification / bibliographic reference (shown in the audit)
+#   [[identity]]
+#   id       permanent ID.  N000001–N099999 are the profile IDs used in narrators/; narrators
+#            without a profile were numbered from N100001.  Never re-use or renumber an ID; if two
+#            entries prove to be one person, keep one ID and list the other under former_ids.
+#   name     preferred English form.  It is a global alias unless name_is_alias = false.
+#   arabic   preferred Arabic form; arabic_aliases are further recorded Arabic forms (search only).
+#   status   "accepted" (counted as a person) | "proposed" (shown as a candidate only) | "disputed".
+#   basis    why the identity is accepted:
+#              profile         narrator profile in narrators/
+#              record          the narration records document it themselves
+#              identical-name  the same specific name form in every record
+#              parallel-route  the same route is recorded elsewhere with the fuller name
+#              editorial       other reasoning (always listed for review)
+#   aliases  GLOBAL aliases.  Each must denote exactly one accepted person, or the build fails.
+#   evidence the reasoning or source;  note: caveats, discrepancies between records.
 #
-# [[distinct]]  – explicit assertion that name forms are NOT the same person;
-#   it blocks any automatic potential match between them.
+#     [[identity.scoped]]   forms = [...]  records = [...]  status, basis, evidence
 #
-#   forms     two or more written forms
-#   evidence  justification
+#   [[mapping]]            record, position (1-based place in the Isnad Flow) and/or form, id, evidence
+#   [[distinct]]           ids = [...]  evidence   — people who must never be merged
+#   [[possible_duplicate]] ids = [...]  note       — a review note; merges nothing
 #
-# -------------------------------------------------------------------------
-# Examples (remove the leading "# " to activate an entry):
+# Validation (the build stops and nothing is published): duplicate IDs, an alias accepted for two
+# people, a mapping or rule that names an unknown ID, a mapping whose target mention no longer exists.
 #
-# [[identity]]
-# name = "ʿĀʾisha bint Abī Bakr"
-# arabic = "عائشة بنت أبي بكر"
-# aliases = ["ʿĀʾisha", "ʿĀʾishah", "Aishah", "ʿĀʾisha bint Abī Bakr al-Ṣiddīq"]
-# status = "confirmed"
-# evidence = "The Mother of the Believers in every chain of this collection."
-#
-# [[identity]]
-# name = "Ibrāhīm al-Nakhaʿī"
-# aliases = ["Ibrāhīm"]
-# records = ["MUS-1422d", "NAS-3258"]
-# status = "confirmed"
-# evidence = "Student of al-Aswad ibn Yazīd and teacher of al-Aʿmash in these records."
-#
-# [[distinct]]
-# forms = ["Isḥāq ibn Ibrāhīm al-Dabarī", "Isḥāq ibn Rāhwayh"]
-# evidence = "Different narrators (al-Ṭabarānī's shaykh vs. Muslim's shaykh)."
+# New names:  python3 dashboard/scripts/suggest_register_entries.py   prints ready-to-paste stanzas
+# for every mention that is not yet in the register.  See dashboard/docs/TABAQAT.md.
+
+[[identity]]
+id = "N000001"
+name = "Hishām ibn ʿUrwa"
+arabic = "هشام بن عروة"
+arabic_aliases = ["هشام بن عروة بن الزبير"]
+status = "accepted"
+basis = "profile"
+aliases = ["Hishām ibn ʿUrwa ibn al-Zubayr", "Hisham ibn Urwa"]
+evidence = "Narrator profile narrators/N000001-hisham-ibn-urwa.md, which declares the aliases Hisham ibn Urwa, Hisham ibn Urwah and Hishām b. ʿUrwa. The records' chain lists give the fuller form Hishām ibn ʿUrwa ibn al-Zubayr."
+note = "The bare forms ‘Hishām’ and ‘Ibn ʿUrwa’ are deliberately not global aliases: other narrators named Hishām and other descendants of ʿUrwa occur in this collection (see the distinct-person rules). Scope such a form to its record when a record uses it."
+
+[[identity]]
+id = "N000002"
+name = "ʿUrwa ibn al-Zubayr"
+arabic = "عروة بن الزبير"
+arabic_aliases = ["عروة", "عروة بن الزبير بن العوام"]
+status = "accepted"
+basis = "profile"
+aliases = ["ʿUrwa ibn al-Zubayr ibn al-ʿAwwām", "Urwa ibn al-Zubayr"]
+evidence = "Narrator profile narrators/N000002-urwa-ibn-al-zubayr.md, which declares the aliases Urwa ibn al-Zubayr, Urwah ibn al-Zubayr and ʿUrwa b. al-Zubayr. The records' chain lists give ʿUrwa ibn al-Zubayr ibn al-ʿAwwām."
+  [[identity.scoped]]
+  forms = ["ʿUrwa"]
+  records = ["SBK-20983"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "SBK-20983: … al-Ḥasan ibn Sufyān → Fayyāḍ ibn Zuhayr → ʿAbd al-Razzāq → Maʿmar → al-Zuhrī → ʿUrwa → ʿĀʾisha. MAN-3312 records the same isnād (al-Ḥasan ibn Sufyān → Fayyāḍ ibn Zuhayr → ʿAbd al-Razzāq → Maʿmar → al-Zuhrī) with the full name ʿUrwa ibn al-Zubayr."
+
+[[identity]]
+id = "N000003"
+name = "Ibn Shihāb al-Zuhrī"
+full_name = "Muḥammad ibn Muslim ibn Shihāb al-Zuhrī"
+arabic = "محمد بن مسلم الزهري"
+arabic_aliases = ["الزهري", "محمد بن شهاب الزهري", "ابن شهاب الزهري", "محمد بن مسلم بن شهاب الزهري", "محمد بن مسلم بن عبيد الله بن شهاب الزهري"]
+status = "accepted"
+basis = "profile"
+aliases = ["Muḥammad ibn Shihāb al-Zuhrī", "al-Zuhrī", "Muḥammad ibn Muslim al-Zuhrī", "Al-Zuhri", "Ibn Shihab al-Zuhri", "Muhammad ibn Muslim al-Zuhri"]
+evidence = "Narrator profile narrators/N000003-ibn-shihab-al-zuhri.md, which declares the aliases Al-Zuhri, Ibn Shihab al-Zuhri and Muhammad ibn Muslim al-Zuhri. The chain lists of FMT-002, MKM-3129 and SBK-13423 expand ‘al-Zuhrī’ to Muḥammad ibn Muslim ibn Shihāb al-Zuhrī, and the Arabic of BGH-2258, MAR-10349 and TIS-010 gives محمد بن مسلم بن شهاب الزهري for ‘Muḥammad ibn Shihāb al-Zuhrī’. The absolute nisba ‘al-Zuhrī’ is accepted as a global alias on that basis: in every record it stands between a pupil (usually Maʿmar) and ʿUrwa ibn al-Zubayr, and the only other Zuhrī of the collection (ʿUbayd Allāh ibn Saʿd al-Zuhrī, MTA-2042) is always written with his name."
+note = "The profile also lists the bare forms ‘Zuhri’ and ‘Ibn Shihab’; they are not used by any record and are not registered as global aliases."
+
+[[identity]]
+id = "N000004"
+name = "Sulaymān ibn Mihrān al-Aʿmash"
+arabic = "سليمان بن مهران الأعمش"
+arabic_aliases = ["سليمان الأعمش"]
+status = "accepted"
+basis = "profile"
+aliases = ["Sulaymān al-Aʿmash", "al-Aʿmash"]
+evidence = "Narrator profile narrators/N000004-sulayman-al-amash.md (Sulayman b. Mihran al-A‘mash). The laqab al-Aʿmash is accepted as a global alias: in every record of the collection it stands between Abū Muʿāwiya (or another pupil) and Ibrāhīm al-Nakhaʿī, the route recorded with his name (Sulaymān al-Aʿmash / Sulaymān ibn Mihrān al-Aʿmash) in AHM-24152, BAL-001, MIR-1537, MIS-18233, MUS-1422d and NAS-3258."
+
+[[identity]]
+id = "N000005"
+name = "Abū Muʿāwiya al-Ḍarīr"
+full_name = "Abū Muʿāwiya Muḥammad ibn Khāzim al-Ḍarīr"
+arabic = "أبو معاوية محمد بن خازم الضرير"
+arabic_aliases = ["أبو معاوية محمد بن خازم"]
+status = "accepted"
+basis = "profile"
+aliases = ["Abū Muʿāwiya Muḥammad ibn Khāzim"]
+evidence = "Narrator profile narrators/N000005-abu-muawiya-al-darir.md (no content yet). The records give his name as Abū Muʿāwiya Muḥammad ibn Khāzim (al-Ḍarīr): AHM-24152, BAL-001, IST-4029-02, MIR-1537, MIR-722, MIS-18233, MIS-36140."
+note = "A different narrator of the collection also bears the kunya Abū Muʿāwiya (N000029, ʿAbd Allāh ibn Muʿāwiya al-Zubayrī, who likewise transmits from Hishām ibn ʿUrwa); the bare kunya is therefore record-scoped and never a global alias."
+  [[identity.scoped]]
+  forms = ["Abū Muʿāwiya"]
+  records = ["AAM-3019", "ISA-11461-01", "MAN-3311", "MAN-3313", "MAW-4269", "MKB-51", "MKB-59", "MUS-1422b", "MUS-1422d", "NAS-3255", "NAS-3258", "SBK-13659"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "In each of these records the bare kunya transmits from al-Aʿmash (→ Ibrāhīm → al-Aswad → ʿĀʾisha) or from Hishām ibn ʿUrwa. Both routes are recorded with the full name Abū Muʿāwiya Muḥammad ibn Khāzim (al-Ḍarīr): from al-Aʿmash in AHM-24152, BAL-001, IST-4029-02, MIR-1537, MIS-18233 and MIS-36140, and from Hishām ibn ʿUrwa in MIR-722 (Isḥāq ibn Rāhwayh's own Musnad, the route that NAS-3255 transmits through him). The pupils agree (Aḥmad ibn Ḥanbal, Ibn Abī Shayba, Isḥāq ibn Rāhwayh), and in MKB-51 his own son Ibrāhīm ibn Abī Muʿāwiya transmits from him."
+  [[identity.scoped]]
+  forms = ["Abu Mu'awiyah"]
+  records = ["AMI-197"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "AMI-197 is written without diacritics; its chain Abu Bakr Ibn Abi Shaybah → Abu Mu'awiyah → Al-A'mash → Ibrahim → Al-Aswad → Aishah is the isnād of MUS-1422d (route 3), MKB-59 and AAM-3019."
+
+[[identity]]
+id = "N000006"
+name = "Ibrāhīm al-Nakhaʿī"
+full_name = "Ibrāhīm ibn Yazīd al-Nakhaʿī"
+arabic = "إبراهيم النخعي"
+arabic_aliases = ["إبراهيم بن يزيد النخعي"]
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000006-ibrahim-al-nakhai.md (Ibrāhīm b. Yazīd al-Nakhaʿī)."
+  [[identity.scoped]]
+  forms = ["Ibrāhīm"]
+  records = ["MUS-1422d", "NAS-3258"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "Sulaymān al-Aʿmash → Ibrāhīm → al-Aswad → ʿĀʾisha: the route recorded as al-Aʿmash → Ibrāhīm al-Nakhaʿī → al-Aswad ibn Yazīd in AAM-3019, AHM-24152, MIR-1537, MIS-18233, MKB-51 and others."
+  [[identity.scoped]]
+  forms = ["Ibrahim"]
+  records = ["AMI-197"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "AMI-197 (written without diacritics): Al-A'mash → Ibrahim → Al-Aswad → Aishah, the isnād of MUS-1422d and MKB-59."
+
+[[identity]]
+id = "N000007"
+name = "Maʿmar ibn Rāshid"
+arabic = "معمر بن راشد"
+arabic_aliases = ["معمر بن راشد الأزدي"]
+status = "accepted"
+basis = "profile"
+aliases = ["Maʿmar ibn Rāshid al-Azdī"]
+evidence = "Narrator profile narrators/N000007-mamar-ibn-rashid.md."
+  [[identity.scoped]]
+  forms = ["Maʿmar"]
+  records = ["DNB-005", "MAN-3312", "MAW-4271", "MKB-30", "MKB-44", "MUS-1422c", "SBK-20983"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "ʿAbd al-Razzāq → Maʿmar → al-Zuhrī (and, in MKB-44, also → Hishām ibn ʿUrwa): the route recorded with the full name Maʿmar ibn Rāshid in AAM-3028, BGH-2258, MAR-10349, MAR-10350 and MSC-7376; MKM-3129 reproduces the chain of MUS-1422c with the full name."
+
+[[identity]]
+id = "N000008"
+name = "Abū Isḥāq al-Sabīʿī"
+full_name = "Abū Isḥāq ʿAmr ibn ʿAbd Allāh al-Sabīʿī"
+arabic = "أبو إسحاق السبيعي"
+arabic_aliases = ["أبو إسحاق", "أبو إسحاق عمرو بن عبد الله السبيعي"]
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000008-abu-ishaq-al-sabii.md (Abū Isḥāq ʿAmr b. ʿAbd Allāh al-Sabīʿī)."
+  [[identity.scoped]]
+  forms = ["Abū Isḥāq"]
+  records = ["MAJ-1877", "NAS-3257"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "MAJ-1877: Abū Aḥmad → Isrāʾīl → Abū Isḥāq → Abū ʿUbayda → ʿAbd Allāh, the isnād recorded with full names in TBG-5998 (Abū Aḥmad al-Zubayrī → Isrāʾīl ibn Yūnus → Abū Isḥāq al-Sabīʿī → Abū ʿUbayda → ʿAbd Allāh ibn Masʿūd). NAS-3257: ʿAbthar → Muṭarrif → Abū Isḥāq → Abū ʿUbayda, recorded with full names in MKB-53."
+
+[[identity]]
+id = "N000009"
+name = "Muḥammad ibn ʿAmr ibn ʿAlqama"
+full_name = "Muḥammad ibn ʿAmr ibn ʿAlqama ibn Waqqāṣ al-Laythī"
+arabic = "محمد بن عمرو بن علقمة"
+arabic_aliases = ["محمد بن عمرو", "محمد بن عمرو بن علقمة الليثي", "محمد بن عمرو بن علقمة بن وقاص الليثي"]
+status = "accepted"
+basis = "profile"
+aliases = ["Muḥammad ibn ʿAmr ibn ʿAlqama al-Laythī"]
+evidence = "Narrator profile narrators/N000009-muhammad-ibn-amr.md (Muḥammad b. ʿAmr b. ʿAlqama al-Laythī)."
+  [[identity.scoped]]
+  forms = ["Muḥammad ibn ʿAmr"]
+  records = ["AAM-3006", "AHM-25769", "IAD-603", "ISA-11461-02", "SBK-20985", "TAB-001"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "In each record he transmits from Yaḥyā ibn ʿAbd al-Raḥmān ibn Ḥāṭib and/or Abū Salama, the route recorded with the full name Muḥammad ibn ʿAmr ibn ʿAlqama (al-Laythī) in MIR-1164, SAN-019-03 and UGS-7093 (UGS-7093 reproduces the isnād of AAM-3006 and TAB-001)."
+
+[[identity]]
+id = "N000010"
+name = "ʿAbd Allāh ibn Abī Mulayka"
+arabic = "عبد الله بن أبي مليكة"
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000010-ibn-abi-mulayka (no content yet). MTA-8116 records the full name."
+  [[identity.scoped]]
+  forms = ["Ibn Abī Mulayka"]
+  records = ["MIR-1238", "MIR-1784", "MKB-62"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "al-Ajlaḥ → Ibn Abī Mulayka: the pair recorded as al-Ajlaḥ ibn ʿAbd Allāh → ʿAbd Allāh ibn Abī Mulayka in MTA-8116, al-Ṭabarānī's transmission of Isḥāq ibn Rāhwayh's route (Yaḥyā ibn Ādam → Abū Bakr ibn ʿAyyāsh → al-Ajlaḥ) found in MIR-1238 and MIR-1784."
+
+[[identity]]
+id = "N000011"
+name = "Sufyān al-Thawrī"
+full_name = "Sufyān ibn Saʿīd al-Thawrī"
+arabic = "سفيان الثوري"
+arabic_aliases = ["سفيان بن سعيد الثوري"]
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000011-sufyan-al-thawri.md (Sufyān b. Saʿīd al-Thawrī)."
+  [[identity.scoped]]
+  forms = ["Sufyān"]
+  records = ["DNB-002"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "DNB-002 is al-Bayhaqī's transmission, through al-Ṭabarānī, of MKB-49, where the same isnād reads ʿAbd Allāh ibn Muḥammad ibn Saʿīd ibn Abī Maryam → Muḥammad ibn Yūsuf al-Firyābī → Sufyān al-Thawrī → Hishām ibn ʿUrwa."
+  [[identity.scoped]]
+  forms = ["Sufyān"]
+  records = ["BUK-5133"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "BUK-5133: al-Bukhārī → Muḥammad ibn Yūsuf → Sufyān → Hishām ibn ʿUrwa. The route Muḥammad ibn Yūsuf al-Firyābī → Sufyān al-Thawrī → Hishām is recorded in HIB-7118, MAW-4266 and MKB-49, but nothing in this record excludes Sufyān ibn ʿUyayna, who transmits the same report from Hishām; confirm against the commentaries on the Ṣaḥīḥ before accepting."
+  [[identity.scoped]]
+  forms = ["Sufyān"]
+  records = ["BUK-5158"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "BUK-5158: al-Bukhārī → Qabīṣa ibn ʿUqba → Sufyān → Hishām ibn ʿUrwa. No record of the collection names this Sufyān (MKB-56 has a Qabīṣa transmitting from Sufyān al-Thawrī, on another route); both Sufyāns transmit this report from Hishām. Confirm before accepting."
+
+[[identity]]
+id = "N000012"
+name = "Saʿd ibn Ibrāhīm"
+name_is_alias = false
+arabic = "سعد بن إبراهيم"
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000012-sa'd-ibn-ibrahim.md."
+  [[identity.scoped]]
+  forms = ["Saʿd ibn Ibrāhīm"]
+  records = ["AAM-3007", "MKB-52", "MKB-69"]
+  status = "accepted"
+  basis = "profile"
+  evidence = "Narrator profile N000012. In all three records the route is Sufyān al-Thawrī → Saʿd ibn Ibrāhīm → al-Qāsim ibn Muḥammad → ʿĀʾisha."
+
+[[identity]]
+id = "N000013"
+name = "ʿAbd al-Malik ibn ʿUmayr"
+arabic = "عبد الملك بن عمير"
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000013-abd-al-malik-ibn-umayr.md."
+
+[[identity]]
+id = "N000014"
+name = "Zakariyyā ibn Yaḥyā al-Sājī"
+arabic = "زكريا بن يحيى الساجي"
+status = "accepted"
+basis = "profile"
+aliases = ["Zakariyyā al-Sājī"]
+evidence = "Narrator profile narrators/N000014-Zakariyya al-Saji.md (Zakariyyā b. Yaḥyā al-Sājī). MKB-69 writes ‘Zakariyyā al-Sājī’ and gives زكريا بن يحيى الساجي in Arabic."
+
+[[identity]]
+id = "N000015"
+name = "Qatāda ibn Diʿāma al-Sadūsī"
+arabic = "قتادة"
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000015-qatada-ibn-diama.md (Qatāda b. Diʿāma al-Sadūsī)."
+  [[identity.scoped]]
+  forms = ["Qatāda"]
+  records = ["MKB-40"]
+  status = "accepted"
+  basis = "profile"
+  evidence = "Narrator profile N000015. MKB-40: Saʿīd ibn Abī ʿArūba → Qatāda, with whom the chain ends."
+
+[[identity]]
+id = "N000016"
+name = "Muḥammad ibn ʿUmar al-Wāqidī"
+arabic = "محمد بن عمر الواقدي"
+arabic_aliases = ["محمد بن عمر بن واقد الواقدي"]
+status = "accepted"
+basis = "profile"
+aliases = ["Muḥammad ibn ʿUmar ibn Wāqid al-Wāqidī"]
+evidence = "Narrator profile narrators/N000016-muhammad-ibn-umar-al-waqidi.md."
+
+[[identity]]
+id = "N000017"
+name = "al-Ajlaḥ ibn ʿAbd Allāh al-Kindī"
+arabic = "الأجلح بن عبد الله الكندي"
+arabic_aliases = ["الأجلح بن عبد الله"]
+status = "accepted"
+basis = "profile"
+aliases = ["Al-Ajlaḥ ibn ʿAbd Allāh"]
+evidence = "Narrator profile narrators/N000017-al-ajlah-ibn-abd-allah.md (Al-Ajlaḥ b. ʿAbd Allāh b. Ḥujayya al-Kindī)."
+  [[identity.scoped]]
+  forms = ["al-Ajlaḥ"]
+  records = ["MKB-62"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "MKB-62: Abū Usāma → al-Ajlaḥ → Ibn Abī Mulayka; the pair al-Ajlaḥ ibn ʿAbd Allāh → (ʿAbd Allāh) ibn Abī Mulayka is recorded in MIR-1238, MIR-1784 and MTA-8116."
+
+[[identity]]
+id = "N000018"
+name = "Ibrāhīm ibn al-Ḥusayn ibn Dīzīl"
+arabic = "إبراهيم بن الحسين بن ديزيل"
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000018-ibrahim-ibn-al-husayn-ibn-dizil.md."
+
+[[identity]]
+id = "N000019"
+name = "ʿAbd al-Raḥmān ibn al-Ḍaḥḥāk"
+arabic = "عبد الرحمن بن الضحاك"
+arabic_aliases = ["عبد الرحمن بن أبي الضحاك"]
+status = "accepted"
+basis = "profile"
+aliases = ["ʿAbd al-Raḥmān ibn Abī al-Ḍaḥḥāk"]
+evidence = "Narrator profile narrators/N000019-abd-al-rahman-ibn-al-dahhak.md, which reports al-Albānī's identification of ʿAbd al-Raḥmān ibn al-Ḍaḥḥāk with ʿAbd al-Raḥmān ibn Abī al-Ḍaḥḥāk. The two forms occupy the same place in the same isnād (… ʿAbd al-Raḥīm ibn Sulaymān → Ismāʿīl ibn Abī Khālid → …): ‘ibn al-Ḍaḥḥāk’ in AAM-3036 and MHK-6730, ‘ibn Abī al-Ḍaḥḥāk’ in MIS-34453, MKB-77 and TAB-003."
+note = "Discrepancy between the records in the form of the name (ibn al-Ḍaḥḥāk / ibn Abī al-Ḍaḥḥāk); both forms are kept as recorded."
+
+[[identity]]
+id = "N000020"
+name = "Ismāʿīl ibn Abī Khālid al-Bajalī"
+arabic = "إسماعيل بن أبي خالد البجلي"
+arabic_aliases = ["إسماعيل بن أبي خالد"]
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000020-ismail-ibn-abi-khalid.md (Ismāʿīl b. Abī Khālid al-Bajalī al-Aḥmasī). The chain lists of MHK-6730 and MIS-34453 give the nisba."
+  [[identity.scoped]]
+  forms = ["Ismāʿīl ibn Abī Khālid"]
+  records = ["AAM-3036", "MKB-77", "TAB-003"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "In each record he transmits from ʿAbd al-Raḥmān ibn (Abī) al-Ḍaḥḥāk, the route whose chain list in MIS-34453 (the same isnād of Ibn Abī Shayba as AAM-3036 and MKB-77) and MHK-6730 names him Ismāʿīl ibn Abī Khālid al-Bajalī."
+
+[[identity]]
+id = "N000021"
+name = "Abū Usāma Ḥammād ibn Usāma"
+full_name = "Abū Usāma Ḥammād ibn Usāma al-Kūfī"
+arabic = "أبو أسامة حماد بن أسامة"
+arabic_aliases = ["أبو أسامة", "أبو أسامة حماد بن أسامة الكوفي"]
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000021-hammad-ibn-usama.md (Abū Usāma Ḥammād b. Usāma al-Kūfī)."
+  [[identity.scoped]]
+  forms = ["Abū Usāma"]
+  records = ["ABN-002", "BUK-3896", "DAW-4933", "DNB-004", "MAN-3310", "MUS-1422a", "SBK-13657", "SBK-20984"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "In each record the bare kunya transmits this report from Hishām ibn ʿUrwa, the route recorded with the full name Abū Usāma Ḥammād ibn Usāma in HIB-7097, MAD-34, MAY-4897, MIS-36594 and TAI-002; the pupils agree (Ibn Abī Shayba in MIS-36594, MUS-1422a and MAN-3310)."
+  [[identity.scoped]]
+  forms = ["Abū Usāma"]
+  records = ["MKB-62"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "MKB-62: ʿAbd Allāh ibn ʿUmar ibn Abān → Abū Usāma → al-Ajlaḥ → Ibn Abī Mulayka. No record of the collection gives a fuller name on this route; the identification with Ḥammād ibn Usāma rests on general rijāl knowledge and awaits confirmation."
+
+[[identity]]
+id = "N000022"
+name = "Abū Saʿd al-Baqqāl"
+full_name = "Abū Saʿd Saʿīd ibn al-Marzubān al-Baqqāl"
+arabic = "أبو سعد البقال"
+status = "accepted"
+basis = "profile"
+aliases = ["Saʿīd ibn al-Marzubān", "Abū Saʿd al-Baqqāl (Saʿīd ibn al-Marzubān)"]
+evidence = "Narrator profile narrators/N000022-abu-sad-al-baqqal.md (Abū Saʿd Saʿīd b. al-Marzubān al-Baqqāl); MKB-153's chain list gives the same name."
+
+[[identity]]
+id = "N000023"
+name = "ʿUmāra ibn Ghaziyya"
+arabic = "عمارة بن غزية"
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000023-umara-ibn-ghaziyya.md."
+
+[[identity]]
+id = "N000024"
+name = "Yaḥyā ibn Ayyūb al-Ghāfiqī"
+arabic = "يحيى بن أيوب"
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000024-yahya-ibn-ayyub-al-ghafiqi.md. NAS-3379 (… Yaḥyā ibn Ayyūb → ʿUmāra ibn Ghaziyya → Muḥammad ibn Ibrāhīm → Abū Salama ibn ʿAbd al-Raḥmān → ʿĀʾisha) is the only record in which he occurs."
+  [[identity.scoped]]
+  forms = ["Yaḥyā ibn Ayyūb"]
+  records = ["NAS-3379"]
+  status = "accepted"
+  basis = "profile"
+  evidence = "Name shared by several transmitters (cf. Yaḥyā ibn Ayyūb al-ʿAllāf in MKB-46); kept record-scoped."
+
+[[identity]]
+id = "N000025"
+name = "Isrāʾīl ibn Yūnus"
+full_name = "Isrāʾīl ibn Yūnus ibn Abī Isḥāq al-Sabīʿī"
+arabic = "إسرائيل بن يونس"
+arabic_aliases = ["إسرائيل", "إسرائيل بن يونس بن أبي إسحاق السبيعي"]
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000025-israil-ibn-yunus.md."
+  [[identity.scoped]]
+  forms = ["Isrāʾīl"]
+  records = ["MAJ-1877"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "MAJ-1877: Abū Aḥmad → Isrāʾīl → Abū Isḥāq → Abū ʿUbayda → ʿAbd Allāh, recorded with full names in TBG-5998 (Abū Aḥmad al-Zubayrī → Isrāʾīl ibn Yūnus → Abū Isḥāq al-Sabīʿī …)."
+
+[[identity]]
+id = "N000026"
+name = "Ḥammād ibn Salama"
+arabic = "حماد بن سلمة"
+arabic_aliases = ["حماد بن سلمة البصري", "حماد بن سلمة بن دينار البصري"]
+status = "accepted"
+basis = "profile"
+aliases = ["Ḥammād ibn Salama al-Baṣrī", "Ḥammād ibn Salama ibn Dīnār al-Baṣrī"]
+evidence = "Narrator profile narrators/N000026-hammad-ibn-salama.md."
+note = "Ḥammād ibn Zayd also transmits this report from Hishām ibn ʿUrwa (DAW-2121, MAN-3311, MAW-4265, MKB-45, TIS-009); the bare ism is therefore resolved only where a parallel route names him."
+  [[identity.scoped]]
+  forms = ["Ḥammād"]
+  records = ["DAW-4933"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "DAW-4933: Abū Dāwūd → Mūsā ibn Ismāʿīl → Ḥammād → Hishām ibn ʿUrwa. The route Mūsā ibn Ismāʿīl (al-Tabūdhakī) → Ḥammād ibn Salama → Hishām ibn ʿUrwa is recorded in IST-4029-01, TKK-400 and TKK-1445."
+  [[identity.scoped]]
+  forms = ["Ḥammād"]
+  records = ["DNB-001"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "DNB-001: … Yaʿqūb ibn Sufyān → al-Ḥajjāj → Ḥammād → Hishām ibn ʿUrwa. Yaʿqūb ibn Sufyān's own work (FMT-001) and ABN-003 record the same report as al-Ḥajjāj ibn al-Minhāl → Ḥammād ibn Salama → Hishām ibn ʿUrwa."
+
+[[identity]]
+id = "N000027"
+name = "Abū ʿUbayda Muslim ibn Abī Karīma al-Tamīmī"
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000027-abu-ubayda-muslim-ibn-abi-karima.md."
+note = "No mention under this name occurs in any narration record (profile only). The Abū ʿUbayda of the chains is recorded as Abū ʿUbayda ibn ʿAbd Allāh ibn Masʿūd."
+
+[[identity]]
+id = "N000028"
+name = "Aḥmad ibn ʿAbd al-Jabbār al-ʿUṭāridī"
+arabic = "أحمد بن عبد الجبار العطاردي"
+arabic_aliases = ["أحمد بن عبد الجبار"]
+status = "accepted"
+basis = "profile"
+aliases = ["Aḥmad ibn ʿAbd al-Jabbār"]
+evidence = "Narrator profile narrators/N000028-ahmad-ibn-abd-al-jabbar-al-utaridi.md."
+
+[[identity]]
+id = "N000029"
+name = "ʿAbd Allāh ibn Muʿāwiya al-Zubayrī"
+full_name = "Abū Muʿāwiya ʿAbd Allāh ibn Muʿāwiya ibn ʿĀṣim ibn al-Mundhir ibn al-Zubayr al-Zubayrī"
+arabic = "عبد الله بن معاوية"
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000029-abdullah-ibn-muawiya-al-zubayri.md, which concerns the ʿAbd Allāh ibn Muʿāwiya ‘who narrated from Hishām b. ʿUrwa’. MHK-6715: Muṣʿab ibn ʿAbd Allāh al-Zubayrī → ʿAbd Allāh ibn Muʿāwiya → Hishām ibn ʿUrwa."
+  [[identity.scoped]]
+  forms = ["ʿAbd Allāh ibn Muʿāwiya"]
+  records = ["MHK-6715"]
+  status = "accepted"
+  basis = "profile"
+  evidence = "Name shared by several transmitters; kept record-scoped."
+
+[[identity]]
+id = "N000030"
+name = "Abān ibn Yazīd al-ʿAṭṭār"
+status = "accepted"
+basis = "profile"
+evidence = "Narrator profile narrators/N000030-aban-ibn-yazid-al-attar.md."
+note = "No mention under this name occurs in any narration record (profile only)."
+
+[[identity]]
+id = "N100001"
+name = "ʿĀʾisha bint Abī Bakr"
+full_name = "ʿĀʾisha bint Abī Bakr al-Ṣiddīq"
+arabic = "عائشة بنت أبي بكر"
+arabic_aliases = ["عائشة", "عائشة بنت أبي بكر الصديق"]
+status = "accepted"
+basis = "record"
+aliases = ["ʿĀʾisha"]
+evidence = "The collection gathers the reports of the marriage of ʿĀʾisha bint Abī Bakr; the records' chain lists expand the bare name to ʿĀʾisha bint Abī Bakr (al-Ṣiddīq). The bare name ‘ʿĀʾisha’ is accepted as a global alias: in every record it is the last element of the chain (the Companion who relates the report) and no other ʿĀʾisha occurs in any chain."
+note = "Level 0 of the transmission levels. If a second ʿĀʾisha ever enters a chain, remove the bare name from ‘aliases’ and scope it to the records concerned."
+  [[identity.scoped]]
+  forms = ["Aishah"]
+  records = ["AMI-197"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "AMI-197 is written without diacritics; its chain … Al-A'mash → Ibrahim → Al-Aswad → Aishah is the isnād of MUS-1422d and MKB-59."
+
+[[identity]]
+id = "N100002"
+name = "al-Ṭabarānī"
+name_is_alias = false
+full_name = "Abū al-Qāsim Sulaymān ibn Aḥmad al-Ṭabarānī"
+arabic = "الطبراني"
+arabic_aliases = ["أبو القاسم الطبراني", "سليمان بن أحمد الطبراني"]
+status = "accepted"
+basis = "record"
+aliases = ["Abū al-Qāsim al-Ṭabarānī", "Sulaymān ibn Aḥmad al-Ṭabarānī", "Abū al-Qāsim Sulaymān ibn Aḥmad al-Ṭabarānī"]
+evidence = "The compiler field of the al-Muʿjam al-Awsaṭ records (Abū al-Qāsim Sulaymān ibn Aḥmad al-Ṭabarānī) joins the kunya form of the al-Muʿjam al-Kabīr records (Abū al-Qāsim al-Ṭabarānī) to the name form of MSC-7376 (Sulaymān ibn Aḥmad al-Ṭabarānī)."
+
+[[identity]]
+id = "N100003"
+name = "al-Aswad ibn Yazīd"
+full_name = "al-Aswad ibn Yazīd al-Nakhaʿī"
+arabic = "الأسود بن يزيد"
+arabic_aliases = ["الأسود بن يزيد النخعي"]
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["al-Aswad"]
+  records = ["MUS-1422d", "NAS-3258", "AMI-197"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "al-Aʿmash → Ibrāhīm → al-Aswad → ʿĀʾisha: the route recorded as … Ibrāhīm al-Nakhaʿī → al-Aswad ibn Yazīd → ʿĀʾisha in AAM-3019, AHM-24152, MIR-1537, MIS-18233, MKB-51, MKB-59 and others (AMI-197 writes the same isnād without diacritics)."
+
+[[identity]]
+id = "N100004"
+name = "al-Bayhaqī"
+name_is_alias = false
+full_name = "Abū Bakr Aḥmad ibn al-Ḥusayn al-Bayhaqī"
+arabic = "البيهقي"
+status = "accepted"
+basis = "record"
+aliases = ["Abū Bakr Aḥmad ibn al-Ḥusayn al-Bayhaqī", "Abū Bakr Aḥmad ibn al-Ḥusayn ibn ʿAlī al-Bayhaqī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100005"
+name = "Abū Bakr ibn Abī Shayba"
+full_name = "Abū Bakr ʿAbd Allāh ibn Muḥammad ibn Abī Shayba al-ʿAbsī al-Kūfī"
+arabic = "أبو بكر بن أبي شيبة"
+arabic_aliases = ["ابن أبي شيبة", "عبد الله بن أبي شيبة"]
+status = "accepted"
+basis = "record"
+aliases = ["Abu Bakr Ibn Abi Shaybah", "ʿAbd Allāh ibn Abī Shayba"]
+evidence = "The compiler field of the Muṣannaf records (Abū Bakr ʿAbd Allāh ibn Muḥammad ibn Abī Shayba) joins the kunya form (Abū Bakr ibn Abī Shayba) to the name form (ʿAbd Allāh ibn Abī Shayba, BAL-001). The routes agree: BAL-001 (ʿAbd Allāh ibn Abī Shayba → Abū Muʿāwiya Muḥammad ibn Khāzim → al-Aʿmash) and MUS-1422d route 3, MKB-59, AAM-3019 (Abū Bakr ibn Abī Shayba → Abū Muʿāwiya → al-Aʿmash) are the isnād of his own Muṣannaf (MIS-18233, MIS-36140); AMI-197 writes the same isnād without diacritics (Abu Bakr Ibn Abi Shaybah)."
+
+[[identity]]
+id = "N100006"
+name = "Muḥammad ibn ʿAbd Allāh al-Ḥaḍramī"
+arabic = "محمد بن عبد الله الحضرمي"
+status = "accepted"
+basis = "record"
+evidence = "Al-Ṭabarānī's shaykh; MKB-69 writes ‘Muḥammad al-Ḥaḍramī’ and gives محمد بن عبد الله الحضرمي in Arabic, on the route recorded in MKB-52 with the full name."
+  [[identity.scoped]]
+  forms = ["Muḥammad al-Ḥaḍramī"]
+  records = ["MKB-69"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Abbreviated form; the record's Arabic gives محمد بن عبد الله الحضرمي."
+
+[[identity]]
+id = "N100007"
+name = "Abū Nuʿaym al-Iṣbahānī"
+full_name = "Abū Nuʿaym Aḥmad ibn ʿAbd Allāh ibn Aḥmad al-Iṣbahānī"
+arabic = "أبو نعيم"
+status = "accepted"
+basis = "record"
+aliases = ["Abū Nuʿaym Aḥmad ibn ʿAbd Allāh al-Iṣbahānī"]
+evidence = "Compiler of Maʿrifat al-Ṣaḥāba and al-Mustakhraj (MAN, MSC records), whose compiler field gives Abū Nuʿaym Aḥmad ibn ʿAbd Allāh (ibn Aḥmad) al-Iṣbahānī."
+note = "The bare kunya ‘Abū Nuʿaym’ is resolved only through the compiler field: al-Faḍl ibn Dukayn (TIS-005) bears the same kunya."
+
+[[identity]]
+id = "N100008"
+name = "Yaḥyā ibn ʿAbd al-Raḥmān ibn Ḥāṭib"
+arabic = "يحيى بن عبد الرحمن بن حاطب"
+arabic_aliases = ["يحيى بن عبد الرحمن بن حاطب بن أبي بلتعة"]
+status = "accepted"
+basis = "identical-name"
+aliases = ["Yaḥyā ibn ʿAbd al-Raḥmān ibn Ḥāṭib ibn Abī Baltaʿa"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Yaḥyā"]
+  records = ["AHM-25769"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "AHM-25769 route 2: Aḥmad ibn Ḥanbal → Muḥammad ibn Bishr → Muḥammad ibn ʿAmr → Yaḥyā. IAD-603, Ibn ʿAsākir's transmission of this very report of the Musnad, reads … Muḥammad ibn ʿAmr → Yaḥyā ibn ʿAbd al-Raḥmān ibn Ḥāṭib (so too MIR-1164)."
+
+[[identity]]
+id = "N100009"
+name = "Ibn Saʿd"
+name_is_alias = false
+full_name = "Abū ʿAbd Allāh Muḥammad ibn Saʿd ibn Manīʿ al-Baghdādī"
+arabic = "ابن سعد"
+status = "accepted"
+basis = "record"
+aliases = ["Abū ʿAbd Allāh Muḥammad ibn Saʿd ibn Manīʿ al-Baghdādī"]
+evidence = "Compiler of al-Ṭabaqāt al-Kubrā (TIS records), whose compiler field gives Abū ʿAbd Allāh Muḥammad ibn Saʿd ibn Manīʿ al-Baghdādī."
+  [[identity.scoped]]
+  forms = ["Muḥammad ibn Saʿd"]
+  records = ["BAL-004"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "BAL-004: al-Balādhurī → Muḥammad ibn Saʿd → Muḥammad ibn ʿUmar al-Wāqidī → ʿAbd al-Raḥmān ibn Abī al-Rijāl → Abū al-Rijāl → ʿAmra → ʿĀʾisha: the isnād of Ibn Saʿd's own work (TIS-001)."
+  [[identity.scoped]]
+  forms = ["Ibn Saʿd"]
+  records = ["TAB-002"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "TAB-002: al-Ṭabarī → al-Ḥārith ibn Muḥammad ibn Abī Usāma → Ibn Saʿd → Hishām ibn Muḥammad al-Kalbī. The designation is the one used for the compiler of the Ṭabaqāt, but no record of the collection carries this route in his name; awaiting confirmation."
+
+[[identity]]
+id = "N100010"
+name = "Abū ʿUbayda ibn ʿAbd Allāh ibn Masʿūd"
+arabic = "أبو عبيدة بن عبد الله بن مسعود"
+arabic_aliases = ["أبو عبيدة"]
+status = "accepted"
+basis = "record"
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+  [[identity.scoped]]
+  forms = ["Abū ʿUbayda"]
+  records = ["MAJ-1877", "NAS-3257"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "Abū Isḥāq → Abū ʿUbayda: the route recorded as Abū Isḥāq al-Sabīʿī → Abū ʿUbayda ibn ʿAbd Allāh ibn Masʿūd in MKB-53 (the isnād of NAS-3257) and TBG-5998 (the isnād of MAJ-1877); the repository's munqaṭiʿ list describes the MAJ-1877 link as ‘Abū ʿUbayda → his father ʿAbd Allāh ibn Masʿūd’."
+
+[[identity]]
+id = "N100011"
+name = "Abū al-ʿAbbās Muḥammad ibn Yaʿqūb al-Aṣamm"
+arabic = "أبو العباس محمد بن يعقوب الأصم"
+arabic_aliases = ["أبو العباس محمد بن يعقوب", "أبو العباس الأصم"]
+status = "accepted"
+basis = "record"
+aliases = ["Abū al-ʿAbbās Muḥammad ibn Yaʿqūb", "Abū al-ʿAbbās al-Aṣamm"]
+evidence = "SBK-13423's chain list gives Abū al-ʿAbbās Muḥammad ibn Yaʿqūb al-Aṣamm, joining the name form of the al-Bayhaqī records to the laqab form of BGH-2257 (Abū al-ʿAbbās al-Aṣamm)."
+
+[[identity]]
+id = "N100012"
+name = "Abū ʿAwāna al-Isfarāyīnī"
+arabic = "أبو عوانة الإسفراييني"
+status = "accepted"
+basis = "record"
+aliases = ["Abū ʿAwāna Yaʿqūb ibn Isḥāq al-Isfarāyīnī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100013"
+name = "Muslim ibn al-Ḥajjāj"
+arabic = "مسلم بن الحجاج"
+arabic_aliases = ["مسلم"]
+status = "accepted"
+basis = "record"
+evidence = "Compiler of the Ṣaḥīḥ (MUS records)."
+  [[identity.scoped]]
+  forms = ["Muslim"]
+  records = ["MKM-3129"]
+  status = "accepted"
+  basis = "record"
+  evidence = "MKM-3129 states that its chain is taken from the corresponding narration in Ṣaḥīḥ Muslim (MUS-1422c); the chain is headed ‘Muslim’."
+
+[[identity]]
+id = "N100014"
+name = "ʿAlī ibn Mushir"
+arabic = "علي بن مسهر"
+arabic_aliases = ["علي بن مسهر القرشي الكوفي"]
+status = "accepted"
+basis = "record"
+aliases = ["ʿAlī ibn Mushir al-Qurashī al-Kūfī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100015"
+name = "ʿAbda ibn Sulaymān"
+arabic = "عبدة بن سليمان"
+arabic_aliases = ["عبدة بن سليمان الكلابي", "عبدة بن سليمان الكلابي الكوفي"]
+status = "accepted"
+basis = "identical-name"
+aliases = ["ʿAbda ibn Sulaymān al-Kilābī", "ʿAbda ibn Sulaymān al-Kilābī al-Kūfī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["ʿAbda"]
+  records = ["NAS-3378"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "NAS-3378: Muḥammad ibn Ādam → ʿAbda → Hishām ibn ʿUrwa → ʿUrwa → ʿĀʾisha; ʿAbda ibn Sulaymān transmits the same report from Hishām ibn ʿUrwa in BAL-002, MAD-56, MAN-3311, MIJ-771, MIS-36205, MKB-48 and MUS-1422b."
+
+[[identity]]
+id = "N100016"
+name = "al-Ḥākim al-Naysābūrī"
+full_name = "Abū ʿAbd Allāh Muḥammad ibn ʿAbd Allāh al-Ḥākim al-Naysābūrī"
+arabic = "الحاكم النيسابوري"
+arabic_aliases = ["الحاكم", "أبو عبد الله محمد بن عبد الله الحاكم النيسابوري"]
+status = "accepted"
+basis = "record"
+evidence = "Compiler of the Mustadrak (MHK records), whose compiler field gives Abū ʿAbd Allāh Muḥammad ibn ʿAbd Allāh al-Ḥākim al-Naysābūrī."
+  [[identity.scoped]]
+  forms = ["Abū ʿAbd Allāh al-Ḥāfiẓ"]
+  records = ["DNB-003", "DNB-004", "SBK-13657", "SBK-13658", "SBK-13659", "SBK-13957", "SBK-20983", "SBK-20984"]
+  status = "accepted"
+  basis = "record"
+  evidence = "SBK-13423 itself identifies al-Bayhaqī's ‘Abū ʿAbd Allāh al-Ḥāfiẓ’ as al-Ḥākim al-Naysābūrī (English isnād: ‘Abū ʿAbd Allāh al-Ḥāfiẓ [al-Ḥākim al-Naysābūrī] informed us’; flow and chain list: al-Ḥākim al-Naysābūrī). In each of these records the same designation is al-Bayhaqī's immediate shaykh."
+
+[[identity]]
+id = "N100017"
+name = "Isḥāq ibn Rāhwayh"
+full_name = "Abū Yaʿqūb Isḥāq ibn Ibrāhīm ibn Makhlad al-Ḥanẓalī al-Marwazī"
+arabic = "إسحاق بن راهويه"
+status = "accepted"
+basis = "record"
+aliases = ["Abū Yaʿqūb Isḥāq ibn Ibrāhīm ibn Makhlad al-Ḥanẓalī al-Marwazī, known as Ibn Rāhwayh"]
+evidence = "Compiler of the Musnad (MIR records), whose compiler field gives Abū Yaʿqūb Isḥāq ibn Ibrāhīm ibn Makhlad al-Ḥanẓalī al-Marwazī, known as Ibn Rāhwayh."
+note = "Two other men named Isḥāq ibn Ibrāhīm occur in the collection: al-Dabarī (MKB-30, MSC-7376) and the transmitter of IST-4029-02."
+  [[identity.scoped]]
+  forms = ["Isḥāq ibn Ibrāhīm"]
+  records = ["MUS-1422d", "MAN-3313"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "Isḥāq ibn Ibrāhīm → Abū Muʿāwiya → al-Aʿmash → Ibrāhīm → al-Aswad → ʿĀʾisha: the isnād of Isḥāq ibn Rāhwayh's own Musnad (MIR-1537)."
+  [[identity.scoped]]
+  forms = ["Isḥāq ibn Ibrāhīm"]
+  records = ["NAS-3255"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "NAS-3255: al-Nasāʾī → Isḥāq ibn Ibrāhīm → Abū Muʿāwiya → Hishām ibn ʿUrwa: the isnād of Isḥāq ibn Rāhwayh's own Musnad (MIR-722)."
+
+[[identity]]
+id = "N100018"
+name = "Aḥmad ibn Ḥanbal"
+arabic = "أحمد بن حنبل"
+status = "accepted"
+basis = "record"
+aliases = ["Aḥmad ibn Muḥammad ibn Ḥanbal"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100019"
+name = "Sufyān ibn ʿUyayna"
+arabic = "سفيان بن عيينة"
+arabic_aliases = ["سفيان بن عيينة بن أبي عمران الهلالي"]
+status = "accepted"
+basis = "record"
+aliases = ["Sufyān ibn ʿUyayna ibn Abī ʿImrān al-Hilālī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100020"
+name = "Ibn Abī ʿĀṣim"
+name_is_alias = false
+full_name = "Abū Bakr Aḥmad ibn ʿAmr ibn al-Ḍaḥḥāk Ibn Abī ʿĀṣim"
+arabic = "ابن أبي عاصم"
+status = "accepted"
+basis = "record"
+aliases = ["Abū Bakr Aḥmad ibn ʿAmr ibn al-Ḍaḥḥāk Ibn Abī ʿĀṣim"]
+evidence = "Compiler of al-Āḥād wa-l-Mathānī (AAM records), whose compiler field gives Abū Bakr Aḥmad ibn ʿAmr ibn al-Ḍaḥḥāk Ibn Abī ʿĀṣim."
+  [[identity.scoped]]
+  forms = ["Ibn Abī ʿĀṣim"]
+  records = ["UGS-7093"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "UGS-7093: … Ibn Abī ʿĀṣim → Saʿīd ibn Yaḥyā ibn Saʿīd → Yaḥyā ibn Saʿīd al-Umawī → Muḥammad ibn ʿAmr → Yaḥyā ibn ʿAbd al-Raḥmān ibn Ḥāṭib → ʿĀʾisha: the isnād of Ibn Abī ʿĀṣim's own work (AAM-3006)."
+
+[[identity]]
+id = "N100021"
+name = "al-Nasāʾī"
+name_is_alias = false
+full_name = "Aḥmad ibn Shuʿayb al-Nasāʾī"
+arabic = "النسائي"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Aḥmad ibn Shuʿayb al-Nasāʾī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100022"
+name = "Muḥammad ibn Ismāʿīl al-Bukhārī"
+arabic = "محمد بن إسماعيل البخاري"
+arabic_aliases = ["البخاري"]
+status = "accepted"
+basis = "record"
+aliases = ["al-Bukhārī"]
+evidence = "Compiler of the Ṣaḥīḥ (BUK records). The absolute nisba ‘al-Bukhārī’ is accepted as a global alias: it is the form used for him at the head of the BUK records, and where it occurs inside other chains (ABN-002, ABN-004) the routes are those of BUK-3896 and BUK-3894."
+
+[[identity]]
+id = "N100023"
+name = "Yūnus ibn Bukayr"
+arabic = "يونس بن بكير"
+arabic_aliases = ["يونس بن بكير بن واصل الشيباني", "يونس بن بكير الشيباني"]
+status = "accepted"
+basis = "record"
+aliases = ["Yūnus ibn Bukayr al-Shaybānī", "Yūnus ibn Bukayr ibn Wāṣil al-Shaybānī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100024"
+name = "ʿAbd al-Raḥmān ibn Abī al-Zinād"
+arabic = "عبد الرحمن بن أبي الزناد"
+arabic_aliases = ["عبد الرحمن بن أبي الزناد المدني"]
+status = "accepted"
+basis = "record"
+aliases = ["ʿAbd al-Raḥmān ibn Abī al-Zinād al-Madanī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100025"
+name = "Yaʿqūb ibn Sufyān"
+arabic = "يعقوب بن سفيان"
+arabic_aliases = ["الفسوي", "يعقوب بن سفيان الفسوي"]
+status = "accepted"
+basis = "record"
+aliases = ["Yaʿqūb ibn Sufyān al-Fasawī", "Abū Yūsuf Yaʿqūb ibn Sufyān al-Fasawī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100026"
+name = "Muḥammad ibn Bishr al-ʿAbdī"
+arabic = "محمد بن بشر العبدي"
+arabic_aliases = ["محمد بن بشر"]
+status = "accepted"
+basis = "parallel-route"
+aliases = ["Muḥammad ibn Bishr"]
+evidence = "AHM-25769 and IAD-603 (Aḥmad ibn Ḥanbal → Muḥammad ibn Bishr → Muḥammad ibn ʿAmr → Abū Salama / Yaḥyā) and MIR-1164 (Isḥāq ibn Rāhwayh → Muḥammad ibn Bishr al-ʿAbdī → Muḥammad ibn ʿAmr → Abū Salama / Yaḥyā ibn ʿAbd al-Raḥmān ibn Ḥāṭib) record the same two-branch route."
+
+[[identity]]
+id = "N100027"
+name = "al-Dhahabī"
+name_is_alias = false
+full_name = "Shams al-Dīn Abū ʿAbd Allāh Muḥammad ibn Aḥmad ibn ʿUthmān al-Dhahabī"
+arabic = "الذهبي"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Shams al-Dīn Abū ʿAbd Allāh Muḥammad ibn Aḥmad ibn ʿUthmān al-Dhahabī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100028"
+name = "Ḥammād ibn Zayd"
+arabic = "حماد بن زيد"
+arabic_aliases = ["حماد بن زيد بن درهم الأزدي"]
+status = "accepted"
+basis = "record"
+aliases = ["Ḥammād ibn Zayd ibn Dirham al-Azdī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100029"
+name = "ʿAbd al-Razzāq al-Ṣanʿānī"
+full_name = "Abū Bakr ʿAbd al-Razzāq ibn Hammām ibn Nāfiʿ al-Ḥimyarī al-Ṣanʿānī"
+arabic = "عبد الرزاق الصنعاني"
+arabic_aliases = ["عبد الرزاق", "عبد الرزاق بن همام الصنعاني"]
+status = "accepted"
+basis = "record"
+aliases = ["ʿAbd al-Razzāq ibn Hammām al-Ṣanʿānī"]
+evidence = "Compiler of the Muṣannaf (MAR-10349, MAR-10350), whose compiler field gives Abū Bakr ʿAbd al-Razzāq ibn Hammām … al-Ṣanʿānī."
+  [[identity.scoped]]
+  forms = ["ʿAbd al-Razzāq"]
+  records = ["AAM-3028", "DNB-005", "MAN-3312", "MAW-4271", "MKB-30", "MKB-44", "MUS-1422c", "SBK-20983"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "In each record ʿAbd al-Razzāq transmits from Maʿmar (ibn Rāshid) from al-Zuhrī: the isnād of his own Muṣannaf (MAR-10349), recorded with the nisba in BGH-2258 and MSC-7376; MKM-3129 reproduces the chain of MUS-1422c with his full name."
+
+[[identity]]
+id = "N100030"
+name = "Ibn Abī Dāwūd"
+name_is_alias = false
+full_name = "Abū Bakr ʿAbd Allāh ibn Sulaymān ibn al-Ashʿath al-Sijistānī, known as Ibn Abī Dāwūd"
+arabic = "ابن أبي داود"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū Bakr ʿAbd Allāh ibn Sulaymān ibn al-Ashʿath al-Sijistānī, known as Ibn Abī Dāwūd"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100031"
+name = "al-Baghawī"
+name_is_alias = false
+full_name = "Abū Muḥammad al-Ḥusayn ibn Masʿūd al-Baghawī"
+arabic = "البغوي"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū Muḥammad al-Ḥusayn ibn Masʿūd al-Baghawī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100032"
+name = "Ismāʿīl ibn al-Khalīl"
+arabic = "إسماعيل بن الخليل"
+arabic_aliases = ["إسماعيل بن خليل", "إسماعيل بن خليل الكوفي"]
+status = "accepted"
+basis = "parallel-route"
+aliases = ["Ismāʿīl ibn Khalīl", "Ismāʿīl ibn Khalīl al-Kūfī"]
+evidence = "The forms differ only in the article (Ismāʿīl ibn Khalīl: DAR-2307, SBK-13957; Ismāʿīl ibn al-Khalīl: MAW-4260, SBK-13957); in every route he transmits this report from ʿAlī ibn Mushir, and SBK-13957 records both spellings on two branches of one report."
+
+[[identity]]
+id = "N100033"
+name = "al-Haythamī"
+name_is_alias = false
+full_name = "Nūr al-Dīn Abū al-Ḥasan ʿAlī ibn Abī Bakr ibn Sulaymān al-Haythamī"
+arabic = "الهيثمي"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Nūr al-Dīn Abū al-Ḥasan ʿAlī ibn Abī Bakr ibn Sulaymān al-Haythamī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100034"
+name = "Saʿīd ibn Yaḥyā ibn Saʿīd"
+arabic = "سعيد بن يحيى بن سعيد الأموي"
+arabic_aliases = ["سعيد بن يحيى بن سعيد"]
+status = "accepted"
+basis = "record"
+aliases = ["Saʿīd ibn Yaḥyā ibn Saʿīd al-Umawī", "Saʿīd ibn Yaḥyā al-Umawī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100035"
+name = "Yaḥyā ibn Saʿīd al-Umawī"
+arabic = "يحيى بن سعيد الأموي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100036"
+name = "Yaḥyā ibn Ādam"
+arabic = "يحيى بن آدم"
+arabic_aliases = ["يحيى بن آدم القرشي", "يحيى بن آدم الكوفي"]
+status = "accepted"
+basis = "record"
+aliases = ["Yaḥyā ibn Ādam al-Kūfī", "Yaḥyā ibn Ādam al-Qurashī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100037"
+name = "ʿAbd al-Raḥīm ibn Sulaymān"
+arabic = "عبد الرحيم بن سليمان"
+arabic_aliases = ["عبد الرحيم بن سليمان الأشل"]
+status = "accepted"
+basis = "record"
+aliases = ["ʿAbd al-Raḥīm ibn Sulaymān al-Ashall"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100038"
+name = "ʿAbd Allāh ibn Masʿūd"
+arabic = "عبد الله بن مسعود"
+arabic_aliases = ["ابن مسعود", "عبد الله بن مسعود الهذلي"]
+status = "accepted"
+basis = "record"
+aliases = ["ʿAbd Allāh ibn Masʿūd al-Hudhalī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+  [[identity.scoped]]
+  forms = ["ʿAbd Allāh"]
+  records = ["MAJ-1877"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "MAJ-1877 ends … Abū Isḥāq → Abū ʿUbayda → ʿAbd Allāh; TBG-5998 records the same isnād with ʿAbd Allāh ibn Masʿūd, and the repository's munqaṭiʿ list describes the link as ‘Abū ʿUbayda → his father ʿAbd Allāh ibn Masʿūd’."
+
+[[identity]]
+id = "N100039"
+name = "ʿUbayd ibn Ghannām"
+arabic = "عبيد بن غنام"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100040"
+name = "Ibn Kathīr"
+name_is_alias = false
+full_name = "Abū al-Fidāʾ Ismāʿīl ibn ʿUmar ibn Kathīr al-Dimashqī"
+arabic = "ابن كثير"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū al-Fidāʾ Ismāʿīl ibn ʿUmar ibn Kathīr al-Dimashqī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100041"
+name = "Abū Dāwūd al-Sijistānī"
+full_name = "Abū Dāwūd Sulaymān ibn al-Ashʿath al-Sijistānī"
+arabic = "أبو داود"
+status = "accepted"
+basis = "record"
+evidence = "Compiler of the Sunan (DAW records), whose compiler field gives Abū Dāwūd Sulaymān ibn al-Ashʿath al-Sijistānī."
+note = "The bare kunya ‘Abū Dāwūd’ is resolved only through the compiler field: Abū Dāwūd al-Ṭayālisī bears the same kunya."
+
+[[identity]]
+id = "N100042"
+name = "Muḥammad ibn Jarīr al-Ṭabarī"
+arabic = "الطبري"
+arabic_aliases = ["محمد بن جرير الطبري", "أبو جعفر محمد بن جرير الطبري"]
+status = "accepted"
+basis = "record"
+aliases = ["Abū Jaʿfar Muḥammad ibn Jarīr al-Ṭabarī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100043"
+name = "al-Qāsim ibn Muḥammad"
+arabic = "القاسم بن محمد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100044"
+name = "al-Rabīʿ ibn Sulaymān"
+arabic = "الربيع بن سليمان"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100045"
+name = "al-Ḥajjāj ibn al-Minhāl"
+arabic = "الحجاج بن المنهال"
+arabic_aliases = ["حجاج بن المنهال"]
+status = "accepted"
+basis = "parallel-route"
+aliases = ["Ḥajjāj ibn al-Minhāl"]
+evidence = "The forms differ only in the article (al-Ḥajjāj ibn al-Minhāl: ABN-003, FMT-001; Ḥajjāj ibn al-Minhāl: MKB-41); in every route he transmits this report from Ḥammād ibn Salama."
+note = "Al-Ḥajjāj ibn Abī Manīʿ, another shaykh of Yaʿqūb ibn Sufyān in this collection (FMT-002, SBK-13423), is a different narrator."
+  [[identity.scoped]]
+  forms = ["al-Ḥajjāj"]
+  records = ["DNB-001"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "DNB-001: … Yaʿqūb ibn Sufyān → al-Ḥajjāj → Ḥammād → Hishām ibn ʿUrwa; Yaʿqūb ibn Sufyān's own work (FMT-001) records the same report as al-Ḥajjāj ibn al-Minhāl → Ḥammād ibn Salama → Hishām ibn ʿUrwa."
+
+[[identity]]
+id = "N100046"
+name = "al-Balādhurī"
+name_is_alias = false
+full_name = "Aḥmad ibn Yaḥyā al-Balādhurī"
+arabic = "البلاذري"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Aḥmad ibn Yaḥyā al-Balādhurī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100047"
+name = "ʿAbd al-Raḥmān ibn Muḥammad ibn Zayd ibn Judʿān"
+arabic = "عبد الرحمن بن محمد بن زيد بن جدعان"
+arabic_aliases = ["عبد الرحمن بن محمد بن زيد بن جدعان القرشي"]
+status = "accepted"
+basis = "identical-name"
+aliases = ["ʿAbd al-Raḥmān ibn Muḥammad ibn Zayd ibn Judʿān al-Qurashī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["ʿAbd al-Raḥmān ibn Muḥammad"]
+  records = ["TAB-003"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "TAB-003: Ismāʿīl ibn Abī Khālid → ʿAbd al-Raḥmān ibn Abī al-Ḍaḥḥāk → an unnamed man of Quraysh → ʿAbd al-Raḥmān ibn Muḥammad. MIS-34453 and MKB-77 record the same report as Ismāʿīl ibn Abī Khālid → ʿAbd al-Raḥmān ibn Abī al-Ḍaḥḥāk → ʿAbd al-Raḥmān ibn Muḥammad ibn Zayd ibn Judʿān."
+
+[[identity]]
+id = "N100048"
+name = "ʿAbd Allāh ibn Aḥmad ibn Ḥanbal"
+arabic = "عبد الله بن أحمد بن حنبل"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100049"
+name = "ʿAbd ibn Ḥumayd"
+arabic = "عبد بن حميد"
+arabic_aliases = ["عبد بن حميد الكشي"]
+status = "accepted"
+basis = "record"
+aliases = ["ʿAbd ibn Ḥumayd al-Kashshī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100050"
+name = "ʿUbayd Allāh ibn Abī Ziyād al-Ruṣāfī"
+arabic = "عبيد الله بن أبي زياد الرصافي"
+arabic_aliases = ["عبيد الله بن أبي زياد", "عبد الله بن أبي زياد", "عبد الله بن أبي زياد الرصافي"]
+status = "accepted"
+basis = "parallel-route"
+aliases = ["ʿUbayd Allāh ibn Abī Ziyād", "ʿAbd Allāh ibn Abī Ziyād", "ʿAbd Allāh ibn Abī Ziyād al-Ruṣāfī"]
+evidence = "FMT-002 (Yaʿqūb ibn Sufyān → al-Ḥajjāj ibn Abī Manīʿ → ʿAbd Allāh ibn Abī Ziyād al-Ruṣāfī → al-Zuhrī) and SBK-13423 (al-Bayhaqī's transmission of the same report: … al-Ḥajjāj ibn Abī Manīʿ → ʿUbayd Allāh ibn Abī Ziyād al-Ruṣāfī → al-Zuhrī) record one transmitter in the same place of the same isnād."
+note = "Discrepancy between the records in the ism: ʿAbd Allāh (FMT-002) / ʿUbayd Allāh (SBK-13423, both routes). Both forms are kept as recorded."
+
+[[identity]]
+id = "N100051"
+name = "ʿUbayd ibn Ismāʿīl"
+arabic = "عبيد بن إسماعيل"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100052"
+name = "Abū al-Ḥusayn ibn al-Faḍl al-Qaṭṭān"
+arabic = "أبو الحسين ابن الفضل القطان"
+arabic_aliases = ["أبو الحسين القطان", "أبو الحسين بن الفضل العطار", "أبو الحسين محمد بن الحسين بن محمد بن الفضل القطان"]
+status = "accepted"
+basis = "parallel-route"
+aliases = ["Abū al-Ḥusayn al-Qaṭṭān", "Abū al-Ḥusayn ibn al-Faḍl al-ʿAṭṭār", "Abū al-Ḥusayn Muḥammad ibn al-Ḥusayn ibn Muḥammad ibn al-Faḍl al-Qaṭṭān"]
+evidence = "Al-Bayhaqī's shaykh who transmits from ʿAbd Allāh ibn Jaʿfar (ibn Durustawayh) from Yaʿqūb ibn Sufyān: SBK-13423 (Abū al-Ḥusayn al-Qaṭṭān; chain list: Abū al-Ḥusayn Muḥammad ibn al-Ḥusayn ibn Muḥammad ibn al-Faḍl al-Qaṭṭān), SBK-13957 (Abū al-Ḥusayn ibn al-Faḍl al-Qaṭṭān) and DNB-001 (Abū al-Ḥusayn ibn al-Faḍl al-ʿAṭṭār)."
+note = "Discrepancy between the records: DNB-001 writes the nisba al-ʿAṭṭār (العطار) where SBK-13423 and SBK-13957 write al-Qaṭṭān (القطان). Both forms are kept as recorded."
+
+[[identity]]
+id = "N100053"
+name = "Abū Bakr ibn ʿAyyāsh"
+arabic = "أبو بكر بن عياش"
+arabic_aliases = ["أبو بكر بن عياش الأسدي"]
+status = "accepted"
+basis = "record"
+aliases = ["Abū Bakr ibn ʿAyyāsh al-Asadī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100054"
+name = "Abū Bakr ibn Mālik"
+arabic = "أبو بكر بن مالك"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100055"
+name = "Abū Dāwūd al-Ṭayālisī"
+full_name = "Abū Dāwūd Sulaymān ibn Dāwūd ibn al-Jārūd al-Ṭayālisī al-Baṣrī"
+arabic = "أبو داود الطيالسي"
+arabic_aliases = ["الطيالسي", "سليمان بن داود الطيالسي"]
+status = "accepted"
+basis = "record"
+aliases = ["Sulaymān ibn Dāwūd al-Ṭayālisī"]
+evidence = "The compiler field of MTP-1557 (Abū Dāwūd Sulaymān ibn Dāwūd ibn al-Jārūd al-Ṭayālisī) joins the kunya form of MSC-7377 (Abū Dāwūd al-Ṭayālisī → Ḥammād ibn Salama, the route of MTP-1557) to the name form of AHM-24867."
+
+[[identity]]
+id = "N100056"
+name = "Abū Salama ibn ʿAbd al-Raḥmān"
+arabic = "أبو سلمة بن عبد الرحمن"
+arabic_aliases = ["أبو سلمة بن عبد الرحمن بن عوف"]
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū Salama ibn ʿAbd al-Raḥmān ibn ʿAwf"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Abū Salama"]
+  records = ["AHM-25769", "IAD-603"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "Muḥammad ibn Bishr → Muḥammad ibn ʿAmr → Abū Salama: the route MIR-1164 records as Muḥammad ibn Bishr al-ʿAbdī → Muḥammad ibn ʿAmr → Abū Salama ibn ʿAbd al-Raḥmān (ibn ʿAwf)."
+
+[[identity]]
+id = "N100057"
+name = "Abū Yaʿlā al-Mawṣilī"
+arabic = "أبو يعلى الموصلي"
+status = "accepted"
+basis = "record"
+aliases = ["Abū Yaʿlā Aḥmad ibn ʿAlī ibn al-Muthannā al-Tamīmī al-Mawṣilī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100058"
+name = "al-Ḥajjāj ibn Abī Manīʿ"
+arabic = "الحجاج بن أبي منيع"
+arabic_aliases = ["الحجاج بن أبي منيع الرصافي"]
+status = "accepted"
+basis = "record"
+aliases = ["Al-Ḥajjāj ibn Abī Manīʿ al-Ruṣāfī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100059"
+name = "al-Ḥasan ibn Sufyān"
+arabic = "الحسن بن سفيان"
+arabic_aliases = ["الحسن بن سفيان الشيباني"]
+status = "accepted"
+basis = "record"
+aliases = ["Al-Ḥasan ibn Sufyān al-Shaybānī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100060"
+name = "Farwa ibn Abī al-Maghrāʾ"
+arabic = "فروة بن أبي المغراء"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100061"
+name = "Hārūn ibn Isḥāq"
+arabic = "هارون بن إسحاق"
+arabic_aliases = ["هارون بن إسحاق الهمداني"]
+status = "accepted"
+basis = "record"
+aliases = ["Hārūn ibn Isḥāq al-Hamdānī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100062"
+name = "Muḥammad ibn Sahl ibn ʿAskar"
+arabic = "محمد بن سهل بن عسكر"
+arabic_aliases = ["أبو بكر بن عسكر"]
+status = "accepted"
+basis = "parallel-route"
+aliases = ["Abū Bakr ibn ʿAskar"]
+evidence = "MKB-44 (Muḥammad ibn Sahl ibn ʿAskar → ʿAbd al-Razzāq → Maʿmar → al-Zuhrī) and AAM-3028 (Abū Bakr ibn ʿAskar → ʿAbd al-Razzāq → Maʿmar ibn Rāshid → al-Zuhrī) record the same route; ‘Ibn ʿAskar’ with his kunya in one and with his name in the other."
+
+[[identity]]
+id = "N100063"
+name = "Muḥammad ibn Yūsuf al-Firyābī"
+arabic = "محمد بن يوسف الفريابي"
+arabic_aliases = ["محمد بن يوسف بن واقد الفريابي"]
+status = "accepted"
+basis = "identical-name"
+aliases = ["Muḥammad ibn Yūsuf ibn Wāqid al-Firyābī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+note = "Muḥammad ibn Yūsuf al-Farabrī (BGH-3224), the transmitter of al-Bukhārī's Ṣaḥīḥ, is a different narrator."
+  [[identity.scoped]]
+  forms = ["al-Firyābī"]
+  records = ["DNB-002"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "DNB-002 is al-Bayhaqī's transmission, through al-Ṭabarānī, of MKB-49, which reads … Muḥammad ibn Yūsuf al-Firyābī → Sufyān al-Thawrī → Hishām ibn ʿUrwa."
+  [[identity.scoped]]
+  forms = ["Muḥammad ibn Yūsuf"]
+  records = ["BUK-5133"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "BUK-5133: al-Bukhārī → Muḥammad ibn Yūsuf → Sufyān → Hishām ibn ʿUrwa. Compare Muḥammad ibn Yūsuf al-Firyābī → Sufyān al-Thawrī → Hishām in HIB-7118, MAW-4266 and MKB-49; al-Bukhārī has more than one shaykh named Muḥammad ibn Yūsuf, so the identification awaits confirmation."
+
+[[identity]]
+id = "N100064"
+name = "Mūsā ibn Hārūn"
+arabic = "موسى بن هارون"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100065"
+name = "Wakīʿ ibn al-Jarrāḥ"
+arabic = "وكيع بن الجراح"
+arabic_aliases = ["وكيع بن الجراح الرؤاسي"]
+status = "accepted"
+basis = "record"
+aliases = ["Wakīʿ ibn al-Jarrāḥ al-Ruʾāsī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100066"
+name = "Yūsuf ibn Mūsā al-Qaṭṭān"
+arabic = "يوسف بن موسى"
+arabic_aliases = ["يوسف بن موسى القطان"]
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100067"
+name = "ʿAbd al-Raḥmān ibn Abī al-Rijāl"
+arabic = "عبد الرحمن بن أبي الرجال"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100068"
+name = "ʿAbd Allāh ibn Idrīs al-Awdī"
+arabic = "عبد الله بن إدريس الأودي"
+arabic_aliases = ["عبد الله بن إدريس"]
+status = "accepted"
+basis = "parallel-route"
+aliases = ["ʿAbd Allāh ibn Idrīs"]
+evidence = "SBK-20985 (ʿAbd Allāh ibn Idrīs al-Awdī → Muḥammad ibn ʿAmr → Yaḥyā ibn ʿAbd al-Raḥmān ibn Ḥāṭib → ʿĀʾisha) and SAN-019-03 (ʿAbd Allāh ibn Idrīs → Muḥammad ibn ʿAmr ibn ʿAlqama → Yaḥyā ibn ʿAbd al-Raḥmān ibn Ḥāṭib → ʿĀʾisha) record the same route."
+
+[[identity]]
+id = "N100069"
+name = "ʿAbd Allāh ibn Jaʿfar ibn Durustawayh"
+arabic = "عبد الله بن جعفر بن درستويه"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+note = "The ʿAbd Allāh ibn Jaʿfar who is Abū Nuʿaym's shaykh in MSC-7377 is not covered by this alias."
+  [[identity.scoped]]
+  forms = ["ʿAbd Allāh ibn Jaʿfar"]
+  records = ["DNB-001"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "DNB-001: al-Bayhaqī → Abū al-Ḥusayn ibn al-Faḍl → ʿAbd Allāh ibn Jaʿfar → Yaʿqūb ibn Sufyān; SBK-13423 and SBK-13957 record the same transmission of Yaʿqūb ibn Sufyān's work as … ʿAbd Allāh ibn Jaʿfar ibn Durustawayh → Yaʿqūb ibn Sufyān."
+
+[[identity]]
+id = "N100070"
+name = "ʿAbd Allāh ibn Zayd ibn Judʿān"
+arabic = "عبد الله بن زيد بن جدعان"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100071"
+name = "ʿAffān ibn Muslim"
+arabic = "عفان بن مسلم الصفار"
+arabic_aliases = ["عفان بن مسلم", "عفان بن مسلم الصفار البصري"]
+status = "accepted"
+basis = "record"
+aliases = ["ʿAffān ibn Muslim al-Ṣaffār", "ʿAffān ibn Muslim al-Ṣaffār al-Baṣrī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100072"
+name = "ʿAmra bint ʿAbd al-Raḥmān"
+arabic = "عمرة بنت عبد الرحمن"
+arabic_aliases = ["عمرة بنت عبد الرحمن الأنصارية"]
+status = "accepted"
+basis = "record"
+aliases = ["ʿAmra bint ʿAbd al-Raḥmān al-Anṣāriyya"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100073"
+name = "ʿĀrim ibn al-Faḍl"
+arabic = "عارم بن الفضل"
+arabic_aliases = ["عارم أبو النعمان", "أبو النعمان محمد بن الفضل السدوسي المعروف بعارم"]
+status = "accepted"
+basis = "parallel-route"
+aliases = ["ʿĀrim Abū al-Nuʿmān"]
+evidence = "TIS-009 (ʿĀrim ibn al-Faḍl → Ḥammād ibn Zayd → Hishām ibn ʿUrwa; its chain list gives أبو النعمان محمد بن الفضل السدوسي المعروف بعارم) and MKB-45 (ʿĀrim Abū al-Nuʿmān → Ḥammād ibn Zayd → Hishām ibn ʿUrwa) record the same route."
+
+[[identity]]
+id = "N100074"
+name = "Abd Al-Rahman Ibn Muhammad Al-Hamadani"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100075"
+name = "Muḥammad ibn Aḥmad ibn Buṭṭa"
+arabic = "محمد بن أحمد بن بطة"
+arabic_aliases = ["أبو عبد الله محمد بن أحمد بن بطة الأصبهاني"]
+status = "accepted"
+basis = "record"
+aliases = ["Abū ʿAbd Allāh Muḥammad ibn Aḥmad ibn Buṭṭa al-Aṣbahānī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100076"
+name = "Ibn al-Mudhhib"
+name_is_alias = false
+full_name = "Abū ʿAlī ibn al-Mudhhib"
+arabic = "أبو علي بن المذهب"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū ʿAlī ibn al-Mudhhib"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100077"
+name = "Abū ʿAmr ibn Ḥamdān"
+arabic = "أبو عمرو بن حمدان"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Abū ʿAmr ibn Abī Jaʿfar"]
+  records = ["SBK-20983"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "SBK-20983: Abū ʿAbd Allāh al-Ḥāfiẓ → Abū ʿAmr ibn Abī Jaʿfar → al-Ḥasan ibn Sufyān → Fayyāḍ ibn Zuhayr → ʿAbd al-Razzāq. MAN-3312 records the same isnād from Abū ʿAmr ibn Ḥamdān → al-Ḥasan ibn Sufyān → Fayyāḍ ibn Zuhayr → ʿAbd al-Razzāq. Same kunya, same teacher, same isnād, but the nasab differs; awaiting confirmation."
+
+[[identity]]
+id = "N100078"
+name = "Abū ʿAwāna al-Waḍḍāḥ"
+arabic = "أبو عوانة الوضاح"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Abū ʿAwāna"]
+  records = ["MKB-74"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "MKB-74: Sahl ibn Bakkār → Abū ʿAwāna → ʿAbd al-Malik ibn ʿUmayr → ʿĀʾisha; ISA-11461-03 records the same route as Abū ʿAwāna al-Waḍḍāḥ → ʿAbd al-Malik ibn ʿUmayr → ʿĀʾisha."
+
+[[identity]]
+id = "N100079"
+name = "Ibn ʿAbd al-Barr"
+name_is_alias = false
+full_name = "Abū ʿUmar Yūsuf ibn ʿAbd Allāh ibn Muḥammad ibn ʿAbd al-Barr"
+arabic = "ابن عبد البر"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū ʿUmar Yūsuf ibn ʿAbd Allāh ibn Muḥammad ibn ʿAbd al-Barr"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100080"
+name = "Ibn ʿAsākir"
+name_is_alias = false
+full_name = "Abū al-Qāsim ʿAlī ibn al-Ḥasan ibn Hibat Allāh Ibn ʿAsākir"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū al-Qāsim ʿAlī ibn al-Ḥasan ibn Hibat Allāh Ibn ʿAsākir"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100081"
+name = "Ibn al-Ḥuṣayn"
+name_is_alias = false
+full_name = "Abū al-Qāsim ibn al-Ḥuṣayn"
+arabic = "أبو القاسم بن الحصين"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū al-Qāsim ibn al-Ḥuṣayn"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100082"
+name = "Abū Bakr al-Ṭalḥī"
+arabic = "أبو بكر الطلحي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100083"
+name = "Ibn Abī Khaythama"
+name_is_alias = false
+full_name = "Abū Bakr Aḥmad ibn Abī Khaythama (Aḥmad ibn Zuhayr ibn Ḥarb)"
+arabic = "ابن أبي خيثمة"
+status = "accepted"
+basis = "record"
+aliases = ["Abū Bakr Aḥmad ibn Abī Khaythama (Aḥmad ibn Zuhayr ibn Ḥarb)"]
+evidence = "Compiler of the Tārīkh (TKK-400, TKK-1445), whose compiler field gives Abū Bakr Aḥmad ibn Abī Khaythama (Aḥmad ibn Zuhayr ibn Ḥarb)."
+note = "The name form ‘Aḥmad ibn Zuhayr’ is not a global alias: al-Ṭabarānī's shaykh of that name (MTA-2042) is kept apart (see the proposed identity for MTA-2042)."
+  [[identity.scoped]]
+  forms = ["Aḥmad ibn Zuhayr"]
+  records = ["IST-4029-01"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "IST-4029-01: Qāsim ibn Aṣbagh → Aḥmad ibn Zuhayr → Mūsā ibn Ismāʿīl → Ḥammād ibn Salama → Hishām ibn ʿUrwa: the isnād of Ibn Abī Khaythama's own Tārīkh (TKK-400), whose compiler field names him Aḥmad ibn Zuhayr ibn Ḥarb."
+
+[[identity]]
+id = "N100084"
+name = "Abū Bakr Aḥmad ibn al-Ḥasan al-Ḥīrī"
+arabic = "أبو بكر أحمد بن الحسن الحيري"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100085"
+name = "Muḥammad ibn Aḥmad ibn Bālawayh"
+arabic = "محمد بن أحمد بن بالويه"
+arabic_aliases = ["أبو بكر محمد بن أحمد بن بالويه"]
+status = "accepted"
+basis = "identical-name"
+aliases = ["Muḥammad ibn Aḥmad ibn Bālaw ayh", "Abū Bakr Muḥammad ibn Aḥmad ibn Bālaw ayh"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+note = "MHK-6715 and MHK-6730 write the name with a stray space (‘Bālaw ayh’); the recorded spelling is kept as an alias."
+
+[[identity]]
+id = "N100086"
+name = "Abū Bakr Muḥammad ibn Isḥāq"
+arabic = "أبو بكر محمد بن إسحاق"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100087"
+name = "al-ʿUqaylī"
+name_is_alias = false
+full_name = "Abū Jaʿfar Muḥammad ibn ʿAmr ibn Mūsā al-ʿUqaylī"
+arabic = "العقيلي"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū Jaʿfar Muḥammad ibn ʿAmr ibn Mūsā al-ʿUqaylī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100088"
+name = "Abū Kurayb Muḥammad ibn al-ʿAlāʾ"
+arabic = "أبو كريب محمد بن العلاء"
+arabic_aliases = ["محمد بن العلاء"]
+status = "accepted"
+basis = "record"
+aliases = ["Muḥammad ibn al-ʿAlāʾ"]
+evidence = "MUS-1422a records ‘Abū Kurayb (Muḥammad ibn al-ʿAlāʾ)’; NAS-3258 writes Muḥammad ibn al-ʿAlāʾ."
+  [[identity.scoped]]
+  forms = ["Abū Kurayb"]
+  records = ["MUS-1422d"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "MUS-1422d route 4: Muslim → Abū Kurayb → Abū Muʿāwiya → al-Aʿmash, the route NAS-3258 records as Muḥammad ibn al-ʿAlāʾ → Abū Muʿāwiya → al-Aʿmash; Muslim names him Abū Kurayb (Muḥammad ibn al-ʿAlāʾ) in MUS-1422a."
+  [[identity.scoped]]
+  forms = ["Abū Kurayb"]
+  records = ["SBK-13657", "SBK-20984"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "… Abū Kurayb → Abū Usāma → Hishām ibn ʿUrwa: the route of MUS-1422a route 1, which records ‘Abū Kurayb (Muḥammad ibn al-ʿAlāʾ)’."
+  [[identity.scoped]]
+  forms = ["Abū Kurayb"]
+  records = ["MKB-55"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "MKB-55: Muḥammad ibn ʿAbd Allāh al-Ḥaḍramī → Abū Kurayb → Muʿāwiya ibn Hishām → Sufyān al-Thawrī. The collection has no parallel for this route; awaiting confirmation."
+
+[[identity]]
+id = "N100089"
+name = "Abū Muslim al-Kashshī"
+arabic = "أبو مسلم الكشي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100090"
+name = "Ibn Wahb"
+name_is_alias = false
+full_name = "Abū Muḥammad ʿAbd Allāh ibn Wahb ibn Muslim al-Qurashī al-Miṣrī"
+arabic = "ابن وهب"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū Muḥammad ʿAbd Allāh ibn Wahb ibn Muslim al-Qurashī al-Miṣrī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100091"
+name = "Ibn Ḥibbān"
+name_is_alias = false
+full_name = "Abū Ḥātim Muḥammad ibn Ḥibbān ibn Aḥmad al-Bustī"
+arabic = "ابن حبان"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū Ḥātim Muḥammad ibn Ḥibbān ibn Aḥmad al-Bustī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100092"
+name = "Ahmad Ibn Abi Al-Hasan Al-Kanni"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100093"
+name = "al-Murshid Billah"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100094"
+name = "al-Ḥasan ibn al-Jahm"
+arabic = "الحسن بن الجهم"
+arabic_aliases = ["الحسن بن الجهم الأصبهاني"]
+status = "accepted"
+basis = "record"
+aliases = ["Al-Ḥasan ibn al-Jahm al-Aṣbahānī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100095"
+name = "al-Ḥasan ibn Sahl al-Ḥannāṭ"
+arabic = "الحسن بن سهل الحناط"
+status = "accepted"
+basis = "record"
+evidence = "MKB-52 (al-Ḥasan ibn Sahl al-Ḥannāṭ) and MKB-69 (‘al-Ḥasan ibn Sahl’, Arabic الحسن بن سهل الحناط) record the same route."
+  [[identity.scoped]]
+  forms = ["al-Ḥasan ibn Sahl"]
+  records = ["MKB-69"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Abbreviated form; the record's Arabic gives الحسن بن سهل الحناط."
+
+[[identity]]
+id = "N100096"
+name = "al-Ḥusayn ibn ʿAlī ibn Muḥammad ibn Yaḥyā al-Dārimī"
+arabic = "الحسين بن علي بن محمد بن يحيى الدارمي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100097"
+name = "al-Ḥusayn ibn al-Faraj"
+arabic = "الحسين بن الفرج"
+arabic_aliases = ["الحسين بن الفرج ابن الخياط"]
+status = "accepted"
+basis = "record"
+aliases = ["Al-Ḥusayn ibn al-Faraj Ibn al-Khayyāṭ"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100098"
+name = "Fayyāḍ ibn Zuhayr"
+arabic = "فياض بن زهير"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100099"
+name = "Hannād ibn al-Sarī"
+arabic = "هناد بن السري"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Hannād"]
+  records = ["MAN-3311"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "MAN-3311 route 2: Abū Yaḥyā al-Rāzī → Hannād → Abū Muʿāwiya → Hishām ibn ʿUrwa. Hannād ibn al-Sarī transmits from Abū Muʿāwiya in MKB-51 (on the al-Aʿmash route); the collection has no parallel for this route. Awaiting confirmation."
+
+[[identity]]
+id = "N100100"
+name = "Hishām ibn Muḥammad al-Kalbī"
+arabic = "هشام بن محمد الكلبي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100101"
+name = "Isḥāq ibn Ibrāhīm al-Dabarī"
+arabic = "إسحاق بن إبراهيم الدبري"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100102"
+name = "Ja'far Ibn Ahmad Ibn Abd Al-Salam"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100103"
+name = "Jarīr ibn ʿAbd al-Ḥamīd"
+arabic = "جرير بن عبد الحميد"
+arabic_aliases = ["جرير بن عبد الحميد الضبي"]
+status = "accepted"
+basis = "record"
+aliases = ["Jarīr ibn ʿAbd al-Ḥamīd al-Ḍabbī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100104"
+name = "Kathīr ibn Hishām"
+arabic = "كثير بن هشام"
+arabic_aliases = ["كثير بن هشام الكلابي الرقي"]
+status = "accepted"
+basis = "record"
+aliases = ["Kathīr ibn Hishām al-Kilābī al-Raqqī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100105"
+name = "Muslim ibn Ibrāhīm"
+arabic = "مسلم بن إبراهيم"
+arabic_aliases = ["مسلم بن إبراهيم الأزدي الفراهيدي"]
+status = "accepted"
+basis = "record"
+aliases = ["Muslim ibn Ibrāhīm al-Azdī al-Farāhīdī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100106"
+name = "Muḥammad ibn ʿAbd al-Raḥmān Abū al-Rijāl"
+arabic = "محمد بن عبد الرحمن أبو الرجال"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100107"
+name = "Muḥammad ibn ʿAbd Allāh ibn ʿAbd al-Ḥakam"
+arabic = "محمد بن عبد الله بن عبد الحكم"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100108"
+name = "Muḥammad ibn al-Ḥasan al-Asadī"
+arabic = "محمد بن الحسن الأسدي"
+status = "accepted"
+basis = "record"
+evidence = "MKB-52 (Muḥammad ibn al-Ḥasan al-Asadī) and MKB-69 (‘Muḥammad al-Asadī’, Arabic محمد بن الحسن الأسدي) record the same route al-Ḥasan ibn Sahl al-Ḥannāṭ → Muḥammad ibn al-Ḥasan al-Asadī → Sufyān al-Thawrī."
+  [[identity.scoped]]
+  forms = ["Muḥammad ibn al-Ḥasan"]
+  records = ["AAM-3007"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "AAM-3007: … Muḥammad ibn al-Ḥasan → Sufyān al-Thawrī → Saʿd ibn Ibrāhīm → al-Qāsim ibn Muḥammad → ʿĀʾisha, the route recorded in MKB-52 and MKB-69 as Muḥammad ibn al-Ḥasan al-Asadī → Sufyān al-Thawrī → Saʿd ibn Ibrāhīm …"
+  [[identity.scoped]]
+  forms = ["Muḥammad al-Asadī"]
+  records = ["MKB-69"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Abbreviated form; the record's Arabic gives محمد بن الحسن الأسدي."
+
+[[identity]]
+id = "N100109"
+name = "Ibn Mājah"
+name_is_alias = false
+full_name = "Muḥammad ibn Yazīd Ibn Mājah al-Qazwīnī"
+arabic = "ابن ماجه"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Muḥammad ibn Yazīd Ibn Mājah al-Qazwīnī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100110"
+name = "Mūsā ibn Ismāʿīl al-Tabūdhakī"
+arabic = "موسى بن إسماعيل التبوذكي"
+arabic_aliases = ["موسى بن إسماعيل"]
+status = "accepted"
+basis = "record"
+evidence = "The chain lists of TKK-400 and TKK-1445 give Mūsā ibn Ismāʿīl al-Tabūdhakī."
+  [[identity.scoped]]
+  forms = ["Mūsā ibn Ismāʿīl"]
+  records = ["IST-4029-01", "DAW-4933"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "Mūsā ibn Ismāʿīl → Ḥammād (ibn Salama) → Hishām ibn ʿUrwa: the route of TKK-400 and TKK-1445, whose chain lists name him al-Tabūdhakī (IST-4029-01 transmits it through Ibn Abī Khaythama himself)."
+
+[[identity]]
+id = "N100111"
+name = "Saʿīd ibn Abī Maryam"
+arabic = "سعيد بن أبي مريم"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100112"
+name = "Sharīk ibn ʿAbd Allāh"
+arabic = "شريك بن عبد الله"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100113"
+name = "Ubaydullah Ibn Muhammad Al-Usayfiri"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100114"
+name = "Wuhayb ibn Khālid"
+arabic = "وهيب بن خالد"
+arabic_aliases = ["وهيب بن خالد بن عجلان الباهلي"]
+status = "accepted"
+basis = "identical-name"
+aliases = ["Wuhayb ibn Khālid ibn ʿAjlān al-Bāhilī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Wuhayb"]
+  records = ["BUK-5134"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "BUK-5134: Muʿallā ibn Asad → Wuhayb → Hishām ibn ʿUrwa → ʿUrwa → ʿĀʾisha; MKB-47 and TIS-008 record Wuhayb ibn Khālid transmitting the same report from Hishām ibn ʿUrwa."
+
+[[identity]]
+id = "N100115"
+name = "Yaḥyā al-Ḥimmānī"
+arabic = "يحيى الحماني"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100116"
+name = "Yusuf Ibn Ya'qub Al-Naysaburi"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100117"
+name = "ʿAbd al-ʿAzīz"
+name_is_alias = false
+arabic = "عبد العزيز"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["ʿAbd al-ʿAzīz"]
+  records = ["DUQ-1748"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded only under this form; the record gives no fuller name."
+
+[[identity]]
+id = "N100118"
+name = "ʿAbd al-ʿAzīz ibn Aḥmad al-Khallāl"
+arabic = "عبد العزيز بن أحمد الخلال"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100119"
+name = "ʿAbd al-Ghāfir ibn Muḥammad"
+arabic = "عبد الغافر بن محمد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100120"
+name = "ʿAbd al-Raḥmān al-Muḥāribī"
+arabic = "عبد الرحمن بن محمد المحاربي"
+status = "accepted"
+basis = "record"
+aliases = ["ʿAbd al-Raḥmān ibn Muḥammad al-Muḥāribī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100121"
+name = "ʿAbd al-Raḥmān ibn al-Aswad"
+arabic = "عبد الرحمن بن الأسود"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100122"
+name = "ʿAbd al-Raḥmān ibn Ṣāliḥ al-Azdī"
+arabic = "عبد الرحمن بن صالح الأزدي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100123"
+name = "ʿAbd al-Wahhāb ibn ʿAṭāʾ"
+arabic = "عبد الوهاب بن عطاء"
+arabic_aliases = ["عبد الوهاب بن عطاء الخفاف"]
+status = "accepted"
+basis = "record"
+aliases = ["ʿAbd al-Wahhāb ibn ʿAṭāʾ al-Khaffāf"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100124"
+name = "ʿAbd al-Wahhāb ibn Aḥmad al-Kisāʾī"
+arabic = "عبد الوهاب بن أحمد الكسائي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100125"
+name = "ʿAbd al-Wāḥid ibn Aḥmad al-Malīḥī"
+arabic = "عبد الواحد بن أحمد المليحي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100126"
+name = "ʿAbd al-Wāḥid ibn Maymūn"
+arabic = "عبد الواحد بن ميمون مولى عروة"
+status = "accepted"
+basis = "record"
+aliases = ["ʿAbd al-Wāḥid ibn Maymūn, mawlā ʿUrwa"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100127"
+name = "ʿAbd al-Ḥamīd ibn Bayān al-Sukkarī"
+arabic = "عبد الحميد بن بيان السكري"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100128"
+name = "ʿAbd Allāh ibn ʿAbd al-Raḥmān ibn Yazīd ibn Jābir"
+arabic = "عبد الله بن عبد الرحمن بن يزيد بن جابر"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100129"
+name = "ʿAbd Allāh ibn ʿUmar ibn Abān"
+arabic = "عبد الله بن عمر بن أبان"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100130"
+name = "ʿAbd Allāh ibn ʿĀmir ibn Zurāra"
+arabic = "عبد الله بن عامر بن زرارة الحضرمي"
+status = "accepted"
+basis = "record"
+aliases = ["ʿAbd Allāh ibn ʿĀmir ibn Zurāra al-Ḥaḍramī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100131"
+name = "ʿAbd Allāh ibn al-Ajlaḥ"
+arabic = "عبد الله بن الأجلح"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100132"
+name = "ʿAbd Allāh ibn al-Rūmī"
+arabic = "عبد الله بن الرومي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100133"
+name = "Abū al-Zinād ʿAbd Allāh ibn Dhakwān"
+arabic = "أبو الزناد عبد الله بن ذكوان"
+status = "accepted"
+basis = "record"
+aliases = ["ʿAbd Allāh ibn Dhakwān"]
+evidence = "MTA-6957 records ‘Abū al-Zinād (ʿAbd Allāh ibn Dhakwān)’."
+
+[[identity]]
+id = "N100134"
+name = "ʿAbd Allāh ibn Muḥammad ibn Saʿīd ibn Abī Maryam"
+arabic = "عبد الله بن محمد بن سعيد بن أبي مريم"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+note = "Saʿīd ibn Abī Maryam (MKB-46) and Aḥmad ibn Saʿd ibn al-Ḥakam ibn Abī Maryam (NAS-3379) are other members of the same family."
+  [[identity.scoped]]
+  forms = ["Ibn Abī Maryam"]
+  records = ["DNB-002"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "DNB-002 is al-Bayhaqī's transmission, through al-Ṭabarānī, of MKB-49, where al-Ṭabarānī's shaykh is named ʿAbd Allāh ibn Muḥammad ibn Saʿīd ibn Abī Maryam."
+
+[[identity]]
+id = "N100135"
+name = "ʿAbd Allāh ibn Muḥammad ibn Yaḥyā ibn ʿUrwah"
+arabic = "عبد الله بن محمد بن يحيى بن عروة"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100136"
+name = "ʿAbd Allāh ibn Rajāʾ"
+arabic = "عبد الله بن رجاء"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100137"
+name = "ʿAbd Allāh ibn Shīrawayh"
+arabic = "عبد الله بن شيرويه"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100138"
+name = "ʿAbd Allāh ibn Ṣafwān"
+arabic = "عبد الله بن صفوان وآخر معه"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100139"
+name = "ʿAbdān ibn Aḥmad"
+arabic = "عبدان بن أحمد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100140"
+name = "ʿAbthar ibn al-Qāsim"
+arabic = "عبثر بن القاسم"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["ʿAbthar"]
+  records = ["NAS-3257"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "NAS-3257: Qutayba → ʿAbthar → Muṭarrif → Abū Isḥāq → Abū ʿUbayda → ʿĀʾisha; MKB-53 records the same route as ʿAbthar ibn al-Qāsim → Muṭarrif ibn Ṭarīf → Abū Isḥāq al-Sabīʿī → Abū ʿUbayda ibn ʿAbd Allāh ibn Masʿūd."
+
+[[identity]]
+id = "N100141"
+name = "ʿAlī ibn Aḥmad ibn ʿAbdān"
+arabic = "علي بن أحمد بن عبدان"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100142"
+name = "ʿAlī ibn Ḥarb"
+arabic = "علي بن حرب"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100143"
+name = "ʿAmr ibn Muḥammad al-Nāqid"
+arabic = "عمرو بن محمد الناقد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100144"
+name = "Ibn al-Athīr"
+name_is_alias = false
+full_name = "ʿIzz al-Dīn Abū al-Ḥasan ʿAlī ibn Muḥammad ibn Muḥammad ibn al-Athīr al-Jazarī"
+arabic = "ابن الأثير"
+status = "accepted"
+basis = "identical-name"
+aliases = ["ʿIzz al-Dīn Abū al-Ḥasan ʿAlī ibn Muḥammad ibn Muḥammad ibn al-Athīr al-Jazarī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100145"
+name = "ʿUbayd Allāh ibn Saʿd al-Zuhrī"
+arabic = "عبيد الله بن سعد الزهري"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100146"
+name = "ʿUmar ibn Abī Ṭālib"
+arabic = "عمر بن أبي طالب"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100147"
+name = "Abū ʿAbd Allāh Muḥammad ibn Yaʿqūb"
+arabic = "أبو عبد الله محمد بن يعقوب"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100148"
+name = "Abū ʿAlī Ismāʿīl ibn Muḥammad al-Ṣaffār"
+arabic = "أبو علي إسماعيل بن محمد الصفار"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100149"
+name = "Abū ʿArūba al-Ḥarrānī"
+arabic = "أبو عروبة الحراني"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100150"
+name = "Saʿīd ibn Manṣūr"
+arabic = "سعيد بن منصور"
+status = "accepted"
+basis = "record"
+aliases = ["Abū ʿUthmān Saʿīd ibn Manṣūr ibn Shuʿba al-Khurāsānī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100151"
+name = "al-Tirmidhī"
+name_is_alias = false
+full_name = "Abū ʿĪsā Muḥammad ibn ʿĪsā ibn Sawra al-Tirmidhī"
+arabic = "الترمذي"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū ʿĪsā Muḥammad ibn ʿĪsā ibn Sawra al-Tirmidhī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100152"
+name = "Abū al-ʿAbbās al-Ghazzī"
+arabic = "أبو العباس الغزي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100153"
+name = "Abū al-ʿAbbās al-Ṣarṣarī"
+arabic = "أبو العباس الصرصري"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100154"
+name = "Abū al-Ashʿath Aḥmad ibn al-Miqdām"
+arabic = "أبو الأشعث أحمد بن المقدام"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100155"
+name = "Ziyād ibn Yaḥyā al-Ḥassānī"
+arabic = "زياد بن يحيى الحساني"
+arabic_aliases = ["أبو الخطاب زياد بن يحيى الحساني"]
+status = "accepted"
+basis = "record"
+aliases = ["Abū al-Khaṭṭāb Ziyād ibn Yaḥyā al-Ḥassānī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100156"
+name = "Abū al-Ḥasan ʿAlī ibn Aḥmad ibn Muḥammad ibn Dāwud al-Razzāz"
+arabic = "أبو الحسن علي بن أحمد بن محمد بن داود الرزاز"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100157"
+name = "Abū al-Ḥusayn ʿAlī ibn Muḥammad ibn Bishrān"
+arabic = "أبو الحسين علي بن محمد بن بشران"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100158"
+name = "Abū Aḥmad al-Zubayrī"
+full_name = "Abū Aḥmad Muḥammad ibn ʿAbd Allāh al-Zubayrī"
+arabic = "أبو أحمد الزبيري"
+arabic_aliases = ["أبو أحمد محمد بن عبد الله الزبيري"]
+status = "accepted"
+basis = "record"
+evidence = "TBG-5998's chain list gives Abū Aḥmad Muḥammad ibn ʿAbd Allāh al-Zubayrī."
+  [[identity.scoped]]
+  forms = ["Abū Aḥmad"]
+  records = ["MAJ-1877"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "MAJ-1877: Aḥmad ibn Sinān → Abū Aḥmad → Isrāʾīl → Abū Isḥāq → Abū ʿUbayda → ʿAbd Allāh, recorded with full names in TBG-5998 (Naṣr ibn ʿAlī al-Jahḍamī → Abū Aḥmad al-Zubayrī → Isrāʾīl ibn Yūnus → Abū Isḥāq al-Sabīʿī …)."
+
+[[identity]]
+id = "N100159"
+name = "al-Ḥumaydī"
+name_is_alias = false
+full_name = "Abū Bakr ʿAbd Allāh ibn al-Zubayr ibn ʿĪsā al-Ḥumaydī al-Makkī"
+arabic = "الحميدي"
+status = "accepted"
+basis = "record"
+aliases = ["Abū Bakr ʿAbd Allāh ibn al-Zubayr ibn ʿĪsā al-Ḥumaydī al-Makkī"]
+evidence = "Compiler of the Musnad (HUM-233), whose compiler field gives Abū Bakr ʿAbd Allāh ibn al-Zubayr ibn ʿĪsā al-Ḥumaydī al-Makkī."
+  [[identity.scoped]]
+  forms = ["al-Ḥumaydī"]
+  records = ["MKB-58"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "MKB-58: Bishr ibn Mūsā → al-Ḥumaydī → Sufyān ibn ʿUyayna → Hishām ibn ʿUrwa: the isnād of al-Ḥumaydī's own Musnad (HUM-233)."
+
+[[identity]]
+id = "N100160"
+name = "al-Khaṭīb al-Baghdādī"
+arabic = "الخطيب البغدادي"
+status = "accepted"
+basis = "record"
+aliases = ["Abū Bakr Aḥmad ibn ʿAlī ibn Thābit al-Khaṭīb al-Baghdādī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100161"
+name = "Aḥmad ibn ʿUbayd al-Asadī"
+arabic = "أحمد بن عبيد الأسدي"
+arabic_aliases = ["أبو جعفر أحمد بن عبيد بن إبراهيم الأسدي"]
+status = "accepted"
+basis = "record"
+aliases = ["Abū Jaʿfar Aḥmad ibn ʿUbayd ibn Ibrāhīm al-Asadī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100162"
+name = "Abū Jaʿfar Muḥammad ibn al-Ḥajjāj al-Warrāq"
+arabic = "أبو جعفر محمد بن الحجاج الوراق"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100163"
+name = "Abū Mushir ʿAbd al-Aʿlā ibn Mushir"
+arabic = "أبو مسهر"
+arabic_aliases = ["أبو مسهر عبد الأعلى بن مسهر"]
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100164"
+name = "al-Dārimī"
+name_is_alias = false
+full_name = "Abū Muḥammad ʿAbd Allāh ibn ʿAbd al-Raḥmān ibn al-Faḍl al-Dārimī al-Samarqandī"
+arabic = "الدارمي"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū Muḥammad ʿAbd Allāh ibn ʿAbd al-Raḥmān ibn al-Faḍl al-Dārimī al-Samarqandī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100165"
+name = "Ibn al-Jārūd"
+name_is_alias = false
+full_name = "Abū Muḥammad ʿAbd Allāh ibn ʿAlī ibn al-Jārūd al-Naysābūrī"
+arabic = "ابن الجارود"
+status = "accepted"
+basis = "identical-name"
+aliases = ["Abū Muḥammad ʿAbd Allāh ibn ʿAlī ibn al-Jārūd al-Naysābūrī"]
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100166"
+name = "Abū Muḥammad ibn Ḥayyān"
+arabic = "أبو محمد بن حيان"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["ʿAbd Allāh ibn Muḥammad"]
+  records = ["MAN-3311"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "MAN-3311 route 2: Abū Nuʿaym → ʿAbd Allāh ibn Muḥammad → Abū Yaḥyā al-Rāzī. Route 3 of the same record has Abū Nuʿaym → Abū Muḥammad ibn Ḥayyān; whether the two designations are one shaykh is not stated by the record. Awaiting confirmation."
+
+[[identity]]
+id = "N100167"
+name = "al-Faḍl ibn Dukayn"
+arabic = "الفضل بن دكين"
+arabic_aliases = ["أبو نعيم الفضل بن دكين الكوفي"]
+status = "accepted"
+basis = "record"
+aliases = ["Abū Nuʿaym al-Faḍl ibn Dukayn al-Kūfī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100168"
+name = "Abū Sahl ibn Ziyād al-Qaṭṭān"
+arabic = "أبو سهل بن زياد القطان"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100169"
+name = "Abū Usāma al-Ḥalabī"
+arabic = "أبو أسامة الحلبي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100170"
+name = "Abū Yazīd al-Qarāṭīsī"
+arabic = "أبو يزيد القراطيسي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100171"
+name = "Abū Yaḥyā al-Rāzī"
+arabic = "أبو يحيى الرازي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100172"
+name = "al-Hasan Ibn Ali Al-Farazadhi"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100173"
+name = "al-Ḥakam ibn Hishām"
+arabic = "الحكم بن هشام"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100174"
+name = "al-Ḥasan ibn Mūsā al-Ashyab"
+arabic = "الحسن بن موسى الأشيب"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100175"
+name = "al-Ḥusayn ibn Isḥāq al-Tustarī"
+arabic = "الحسين بن إسحاق التستري"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100176"
+name = "al-Ḥusayn ibn Muḥammad al-Ḥarrānī"
+arabic = "الحسين بن محمد الحراني"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100177"
+name = "al-Ḥārith ibn Abī Usāma"
+arabic = "الحارث بن أبي أسامة"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100178"
+name = "al-Ḥārith ibn Muḥammad ibn Abī Usāma"
+arabic = "الحارث بن محمد بن أبي أسامة"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100179"
+name = "Aḥmad ibn ʿAbd Allāh al-Nuʿaymī"
+arabic = "أحمد بن عبد الله النعيمي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100180"
+name = "Aḥmad ibn ʿAbd Allāh al-Ṣāliḥī"
+arabic = "أحمد بن عبد الله الصالحي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100181"
+name = "Aḥmad ibn Manṣūr al-Ramādī"
+arabic = "أحمد بن منصور الرمادي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100182"
+name = "Aḥmad ibn Muḥammad al-Nasawī"
+arabic = "أحمد بن محمد النسوي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100183"
+name = "Aḥmad ibn Saʿd ibn al-Ḥakam ibn Abī Maryam"
+arabic = "أحمد بن سعد بن الحكم بن أبي مريم"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100184"
+name = "Aḥmad ibn Sinān"
+arabic = "أحمد بن سنان"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100185"
+name = "Aḥmad ibn Ḥarb"
+arabic = "أحمد بن حرب"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100186"
+name = "Bakr ibn Yūnus"
+arabic = "بكر بن يونس"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100187"
+name = "Bishr ibn Khālid"
+arabic = "بشر بن خالد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100188"
+name = "Bishr ibn Mūsā"
+arabic = "بشر بن موسى"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100189"
+name = "Hishām ibn ʿAbd al-Malik al-Ṭayālisī"
+arabic = "هشام بن عبد الملك الطيالسي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100190"
+name = "Hudba ibn Khālid"
+arabic = "هدبة بن خالد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100191"
+name = "Ibrāhīm ibn Abī Muʿāwiyah"
+arabic = "إبراهيم بن أبي معاوية"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100192"
+name = "Ibrāhīm ibn Isḥāq al-Ḥarbī"
+arabic = "إبراهيم بن إسحاق الحربي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100193"
+name = "Ibrāhīm ibn Muḥammad ibn Sufyān"
+arabic = "إبراهيم بن محمد بن سفيان"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100194"
+name = "Ibrāhīm ibn Saʿīd al-Jawharī"
+arabic = "إبراهيم بن سعيد الجوهري"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100195"
+name = "Ismāʿīl ibn ʿAbd al-Qāhir"
+arabic = "إسماعيل بن عبد القاهر"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100196"
+name = "Ismāʿīl ibn Zakariyyā"
+arabic = "إسماعيل بن زكريا"
+arabic_aliases = ["إسماعيل بن زكريا الخلقاني الكوفي"]
+status = "accepted"
+basis = "record"
+aliases = ["Ismāʿīl ibn Zakariyyā al-Khulaqānī al-Kūfī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100197"
+name = "Jaʿfar ibn Burqān"
+arabic = "جعفر بن برقان"
+arabic_aliases = ["جعفر بن برقان الكلابي الرقي"]
+status = "accepted"
+basis = "record"
+aliases = ["Jaʿfar ibn Burqān al-Kilābī al-Raqqī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100198"
+name = "Jaʿfar ibn Sulaymān al-Ḍabʿī"
+arabic = "جعفر بن سليمان الضبعي"
+arabic_aliases = ["جعفر بن سليمان"]
+status = "accepted"
+basis = "record"
+evidence = "TIS-007's chain list gives Jaʿfar ibn Sulaymān al-Ḍabʿī (الضبعي)."
+  [[identity.scoped]]
+  forms = ["Jaʿfar ibn Sulaymān"]
+  records = ["MAW-4267", "NAS-3256"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "Jaʿfar ibn Sulaymān → Hishām ibn ʿUrwa → ʿUrwa → ʿĀʾisha: the route of TIS-007, whose chain list names him al-Ḍabʿī; MAW-4267 has the same pupil as TIS-007 (Muslim ibn Ibrāhīm)."
+
+[[identity]]
+id = "N100199"
+name = "Khalaf ibn Hishām"
+arabic = "خلف بن هشام"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100200"
+name = "Makhlad ibn Jaʿfar al-Bāqarḥī"
+arabic = "مخلد بن جعفر الباقرحي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100201"
+name = "Manṣūr ibn Ṣuqayr"
+arabic = "منصور بن صقير"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100202"
+name = "Muʿallā ibn Asad"
+arabic = "معلى بن أسد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100203"
+name = "Muʿāwiyah ibn Hishām"
+arabic = "معاوية بن هشام"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100204"
+name = "Muḥammad ibn ʿAbd al-Karīm al-ʿAbdī"
+arabic = "محمد بن عبد الكريم العبدي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100205"
+name = "Muḥammad ibn ʿAbd Allāh ibn Numayr"
+arabic = "محمد بن عبد الله بن نمير"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Ibn Numayr"]
+  records = ["MUS-1422b"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "MUS-1422b route 2: Muslim → Ibn Numayr → ʿAbda ibn Sulaymān → Hishām ibn ʿUrwa. The collection has no parallel that names him; the identification with Muḥammad ibn ʿAbd Allāh ibn Numayr (MKB-51) rests on general rijāl knowledge and awaits confirmation."
+
+[[identity]]
+id = "N100206"
+name = "Muḥammad ibn ʿAbdūs ibn Kāmil al-Sarrāj"
+arabic = "محمد بن عبدوس بن كامل السراج"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100207"
+name = "Muḥammad ibn ʿAlī al-Marwazī"
+arabic = "محمد بن علي المروزي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100208"
+name = "Muḥammad ibn ʿUbayd"
+name_is_alias = false
+arabic = "محمد بن عبيد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Muḥammad ibn ʿUbayd"]
+  records = ["MAN-3311"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Name shared by several transmitters; kept record-scoped."
+
+[[identity]]
+id = "N100209"
+name = "Muḥammad ibn ʿUthmān ibn Karāma"
+arabic = "محمد بن عثمان بن كرامة"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100210"
+name = "Muḥammad ibn ʿĪsā al-Julūdī"
+arabic = "محمد بن عيسى الجلودي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100211"
+name = "Muḥammad ibn al-ʿAbbās al-Muʾaddib"
+arabic = "محمد بن العباس المؤدب"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100212"
+name = "Muḥammad ibn al-Naḍr ibn Musāwir"
+arabic = "محمد بن النضر بن مساور"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100213"
+name = "Muḥammad ibn al-Sāʾib al-Kalbī"
+arabic = "محمد بن السائب الكلبي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100214"
+name = "Muḥammad ibn Aḥmad al-ʿĀrif"
+arabic = "محمد بن أحمد العارف"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100215"
+name = "Muḥammad ibn Aḥmad ibn Makhlad"
+arabic = "محمد بن أحمد بن مخلد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100216"
+name = "Muḥammad ibn Isḥāq ibn al-Ṣabbāḥ al-Ṣanʿānī"
+arabic = "محمد بن إسحاق بن الصباح الصنعاني"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100217"
+name = "Muḥammad ibn Jaʿfar ibn Aʿyan al-Baghdādī"
+arabic = "محمد بن جعفر بن أعين البغدادي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100218"
+name = "Muḥammad ibn Manṣūr al-Shīʿī"
+arabic = "محمد بن منصور الشيعي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100219"
+name = "Muḥammad ibn Mūsā al-Balkhī"
+arabic = "محمد بن موسى البلخي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100220"
+name = "Muḥammad ibn Mūsā ibn Ḥammād al-Barbarī"
+arabic = "محمد بن موسى بن حماد البربري"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100221"
+name = "Muḥammad ibn Sawwār"
+arabic = "محمد بن سوار"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100222"
+name = "Muḥammad ibn Yazīd"
+name_is_alias = false
+arabic = "محمد بن يزيد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Muḥammad ibn Yazīd"]
+  records = ["TAB-003"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Common name (it is also the name of Ibn Mājah); kept record-scoped."
+
+[[identity]]
+id = "N100223"
+name = "Muḥammad ibn Yūsuf al-Farabrī"
+arabic = "محمد بن يوسف الفربري"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100224"
+name = "Muḥammad ibn Ādam"
+arabic = "محمد بن آدم"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100225"
+name = "Muṣʿab ibn ʿAbd Allāh al-Zubayrī"
+arabic = "مصعب بن عبد الله الزبيري"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100226"
+name = "Muṣʿab ibn Saʿd"
+arabic = "مصعب بن سعد"
+arabic_aliases = ["مصعب بن سعد بن أبي وقاص"]
+status = "accepted"
+basis = "record"
+aliases = ["Muṣʿab ibn Saʿd ibn Abī Waqqāṣ"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100227"
+name = "Muṭarrif ibn Ṭarīf"
+arabic = "مطرف بن طريف"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Muṭarrif"]
+  records = ["NAS-3257"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "NAS-3257: … ʿAbthar → Muṭarrif → Abū Isḥāq → Abū ʿUbayda; MKB-53 records the same route as ʿAbthar ibn al-Qāsim → Muṭarrif ibn Ṭarīf → Abū Isḥāq al-Sabīʿī."
+
+[[identity]]
+id = "N100228"
+name = "Mālik ibn Suʿayr"
+arabic = "مالك بن سعير"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100229"
+name = "Mālik ibn Sulaymān"
+arabic = "مالك بن سليمان الهروي"
+status = "accepted"
+basis = "record"
+aliases = ["Mālik ibn Sulaymān al-Harawī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100230"
+name = "Naṣr ibn ʿAlī al-Jahḍamī"
+arabic = "نصر بن علي الجهضمي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100231"
+name = "Qabīṣa ibn ʿUqba"
+arabic = "قبيصة بن عقبة"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Qabīṣa"]
+  records = ["MKB-56"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "MKB-56: Ḥafṣ ibn ʿUmar al-Raqqī → Qabīṣa → Sufyān al-Thawrī → Abū Isḥāq al-Sabīʿī. Qabīṣa ibn ʿUqba transmits from a Sufyān in BUK-5158, but on another route; awaiting confirmation."
+
+[[identity]]
+id = "N100232"
+name = "Qāsim ibn Aṣbagh"
+arabic = "قاسم بن أصبغ"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100233"
+name = "Saʿīd ibn ʿAmr al-Ashʿathī"
+arabic = "سعيد بن عمرو الأشعثي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100234"
+name = "Saʿīd ibn Abī ʿArūbah"
+arabic = "سعيد بن أبي عروبة"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100235"
+name = "Sahl ibn Bakkār"
+arabic = "سهل بن بكار"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100236"
+name = "Shihāb ibn ʿAbbād"
+arabic = "شهاب بن عباد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100237"
+name = "Sulaymān ibn Ḥarb"
+arabic = "سليمان بن حرب"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100238"
+name = "Suwayd ibn Saʿīd"
+arabic = "سويد بن سعيد"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100239"
+name = "Yaʿqūb ibn Ḥumayd ibn Kāsib"
+arabic = "يعقوب بن حميد بن كاسب"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100240"
+name = "Yazīd ibn Hārūn"
+arabic = "يزيد بن هارون"
+arabic_aliases = ["يزيد بن هارون الواسطي"]
+status = "accepted"
+basis = "record"
+aliases = ["Yazīd ibn Hārūn al-Wāsiṭī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100241"
+name = "Yazīd ibn Jābir"
+arabic = "يزيد بن جابر"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100242"
+name = "Yazīd ibn Yazīd ibn Jābir"
+arabic = "يزيد بن يزيد بن جابر"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100243"
+name = "Yaḥyā al-Qaṭṭān"
+arabic = "يحيى القطان"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100244"
+name = "Yaḥyā ibn Aktham"
+arabic = "يحيى بن أكثم"
+arabic_aliases = ["يحيى بن أكثم التميمي"]
+status = "accepted"
+basis = "record"
+aliases = ["Yaḥyā ibn Aktham al-Tamīmī"]
+evidence = "Name forms linked by the records themselves (chain list, bracketed expansion or compiler field)."
+
+[[identity]]
+id = "N100245"
+name = "Yaḥyā ibn Ayyūb al-ʿAllāf"
+arabic = "يحيى بن أيوب العلاف"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100246"
+name = "Yaḥyā ibn Hāshim"
+arabic = "يحيى بن هاشم"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100247"
+name = "Yaḥyā ibn Maʿīn"
+arabic = "يحيى بن معين"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100248"
+name = "Yaḥyā ibn Maḥmūd"
+arabic = "يحيى بن محمود"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100249"
+name = "Yaḥyā ibn Zakariyyā ibn Abī Zāʾida"
+arabic = "يحيى بن زكريا بن أبي زائدة"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100250"
+name = "Yūnus ibn Ḥabīb"
+arabic = "يونس بن حبيب"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100251"
+name = "Yūsuf ibn ʿUmar al-Qawwās"
+arabic = "يوسف بن عمر القواس"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100252"
+name = "Zakariyyā ibn al-Ḥakam"
+arabic = "زكريا بن الحكم"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100253"
+name = "Zayd ibn al-Ḥarīsh"
+arabic = "زيد بن الحريش"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100254"
+name = "Zayd Ibn Ali Al-Rawandi"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100255"
+name = "Zuhayr ibn al-ʿAlāʾ al-Qaysī"
+arabic = "زهير بن العلاء القيسي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100256"
+name = "Ḥabīb, mawlā ʿUrwa"
+arabic = "حبيب مولى عروة"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100257"
+name = "Ḥafṣ ibn ʿUmar"
+name_is_alias = false
+arabic = "حفص بن عمر"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+  [[identity.scoped]]
+  forms = ["Ḥafṣ ibn ʿUmar"]
+  records = ["BAL-003"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Name shared by several transmitters; kept record-scoped."
+
+[[identity]]
+id = "N100258"
+name = "Ḥafṣ ibn ʿUmar al-Raqqī"
+arabic = "حفص بن عمر الرقي"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100259"
+name = "Ḥammād ibn Shākir"
+arabic = "حماد بن شاكر"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100260"
+name = "Ḥawthara ibn Ashras"
+arabic = "حوثرة بن أشرس"
+status = "accepted"
+basis = "identical-name"
+evidence = "The same specific name form in every record in which this narrator occurs."
+
+[[identity]]
+id = "N100261"
+name = "al-Shāfiʿī"
+arabic = "الشافعي"
+status = "accepted"
+basis = "identical-name"
+evidence = "Recorded only under the absolute nisba ‘al-Shāfiʿī’ (BGH-2257, MAW-4260, SHF-1103, SHF-1104): the Musnad al-Shāfiʿī records head their chains with him, and in every record he transmits from Sufyān ibn ʿUyayna (in BGH-2257 and MAW-4260 through al-Rabīʿ ibn Sulaymān). The nisba is accepted as a global alias; his name is not written out in any record."
+note = "The author of the Musnad (Muḥammad ibn Idrīs); the full name is not recorded in the narration files."
+
+[[identity]]
+id = "N100262"
+name = "Yaḥyā ibn Yaḥyā"
+name_is_alias = false
+arabic = "يحيى بن يحيى"
+status = "accepted"
+basis = "parallel-route"
+note = "Recorded without nisba; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Yaḥyā ibn Yaḥyā"]
+  records = ["MUS-1422b", "MUS-1422d", "SBK-13659"]
+  status = "accepted"
+  basis = "parallel-route"
+  evidence = "Muslim's shaykh who transmits from Abū Muʿāwiya in MUS-1422b (→ Hishām ibn ʿUrwa) and MUS-1422d (→ al-Aʿmash); SBK-13659 is al-Bayhaqī's transmission of the MUS-1422d route (Yaḥyā ibn Yaḥyā → Abū Muʿāwiya → al-Aʿmash)."
+
+[[identity]]
+id = "N100263"
+name = "Abū Saʿīd ibn Abī ʿAmr"
+name_is_alias = false
+arabic = "أبو سعيد بن أبي عمرو"
+status = "accepted"
+basis = "identical-name"
+  [[identity.scoped]]
+  forms = ["Abū Saʿīd ibn Abī ʿAmr"]
+  records = ["DNB-003", "SBK-13658", "SBK-13957"]
+  status = "accepted"
+  basis = "identical-name"
+  evidence = "The same designation in all three records, each time as al-Bayhaqī's immediate shaykh transmitting from Abū al-ʿAbbās Muḥammad ibn Yaʿqūb."
+
+[[identity]]
+id = "N100264"
+name = "ʿAlī ibn ʿAbd al-ʿAzīz"
+name_is_alias = false
+arabic = "علي بن عبد العزيز"
+status = "accepted"
+basis = "identical-name"
+  [[identity.scoped]]
+  forms = ["ʿAlī ibn ʿAbd al-ʿAzīz"]
+  records = ["MKB-41", "MKB-45"]
+  status = "accepted"
+  basis = "identical-name"
+  evidence = "The same name in both records, each time as al-Ṭabarānī's immediate shaykh."
+
+[[identity]]
+id = "N100265"
+name = "Abū Umayya"
+name_is_alias = false
+arabic = "أبو أمية"
+status = "accepted"
+basis = "identical-name"
+note = "Recorded by kunya only; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Abū Umayya"]
+  records = ["MAW-4260", "MAW-4268"]
+  status = "accepted"
+  basis = "identical-name"
+  evidence = "The same kunya in both records, each time as the immediate shaykh of Abū ʿAwāna al-Isfarāyīnī."
+
+[[identity]]
+id = "N100266"
+name = "al-Ṣaghānī"
+name_is_alias = false
+arabic = "الصغاني"
+status = "accepted"
+basis = "identical-name"
+note = "Recorded by nisba only; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["al-Ṣaghānī"]
+  records = ["MAW-4267", "MAW-4269"]
+  status = "accepted"
+  basis = "identical-name"
+  evidence = "The same nisba in both records, each time as the immediate shaykh of Abū ʿAwāna al-Isfarāyīnī."
+  [[identity.scoped]]
+  forms = ["Muḥammad ibn Isḥāq"]
+  records = ["SBK-13957"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "SBK-13957: Abū al-ʿAbbās Muḥammad ibn Yaʿqūb → Muḥammad ibn Isḥāq → Ismāʿīl ibn Khalīl → ʿAlī ibn Mushir. The record gives no nisba; the identification with al-Ṣaghānī (suggested by general rijāl knowledge) awaits confirmation. Compare also Abū Bakr Muḥammad ibn Isḥāq in SBK-13657 and SBK-20984."
+
+[[identity]]
+id = "N100267"
+name = "Abū Khaythama"
+name_is_alias = false
+arabic = "أبو خيثمة"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Abū Khaythama"]
+  records = ["MAW-4270"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in MAW-4270: Ibn Abī al-Dunyā → Abū Khaythama → Jarīr ibn ʿAbd al-Ḥamīd. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100268"
+name = "Abū Kāmil"
+name_is_alias = false
+arabic = "أبو كامل"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Abū Kāmil"]
+  records = ["DAW-2121"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in DAW-2121: Abū Dāwūd → Abū Kāmil → Ḥammād ibn Zayd. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100269"
+name = "Abū Shihāb"
+name_is_alias = false
+arabic = "أبو شهاب"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Abū Shihāb"]
+  records = ["MKB-77"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in MKB-77: Khalaf ibn Hishām → Abū Shihāb → Ismāʿīl ibn Abī Khālid. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100270"
+name = "Abū al-Jawwāb"
+name_is_alias = false
+arabic = "أبو الجواب"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Abū al-Jawwāb"]
+  records = ["MTA-2042"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in MTA-2042: ʿUbayd Allāh ibn Saʿd al-Zuhrī → Abū al-Jawwāb → Sufyān al-Thawrī. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100271"
+name = "Ibn Abī al-Dunyā"
+name_is_alias = false
+arabic = "ابن أبي الدنيا"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Ibn Abī al-Dunyā"]
+  records = ["MAW-4270"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in MAW-4270: Abū ʿAwāna al-Isfarāyīnī → Ibn Abī al-Dunyā → Abū Khaythama. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100272"
+name = "Ibn Abī al-Ḥunayn"
+name_is_alias = false
+arabic = "ابن أبي الحنين"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Ibn Abī al-Ḥunayn"]
+  records = ["MAW-4265"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in MAW-4265: Abū ʿAwāna al-Isfarāyīnī → Ibn Abī al-Ḥunayn → Shihāb ibn ʿAbbād. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100273"
+name = "Qutayba"
+name_is_alias = false
+arabic = "قتيبة"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Qutayba"]
+  records = ["NAS-3257"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in NAS-3257: al-Nasāʾī → Qutayba → ʿAbthar. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100274"
+name = "Saʿīd ibn Sulaymān"
+name_is_alias = false
+arabic = "سعيد بن سليمان"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Saʿīd ibn Sulaymān"]
+  records = ["MAW-4269"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in MAW-4269: al-Ṣaghānī → Saʿīd ibn Sulaymān → Abū Muʿāwiya. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100275"
+name = "Saʿīd ibn ʿAbd al-Raḥmān"
+name_is_alias = false
+arabic = "سعيد بن عبد الرحمن"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Saʿīd ibn ʿAbd al-Raḥmān"]
+  records = ["JIW-260"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in JIW-260: Ibn Wahb → Saʿīd ibn ʿAbd al-Raḥmān → Hishām ibn ʿUrwa. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100276"
+name = "Yūsuf al-Qāḍī"
+name_is_alias = false
+arabic = "يوسف القاضي"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Yūsuf al-Qāḍī"]
+  records = ["MAN-3311"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in MAN-3311: Abū al-ʿAbbās al-Ṣarṣarī → Yūsuf al-Qāḍī → Muḥammad ibn ʿUbayd. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100277"
+name = "ʿAbd al-Raḥmān ibn Yaḥyā"
+name_is_alias = false
+arabic = "عبد الرحمن بن يحيى"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["ʿAbd al-Raḥmān ibn Yaḥyā"]
+  records = ["IST-4029-02"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in IST-4029-02: Ibn ʿAbd al-Barr → ʿAbd al-Raḥmān ibn Yaḥyā → Aḥmad ibn Saʿīd. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100278"
+name = "Aḥmad ibn Saʿīd"
+name_is_alias = false
+arabic = "أحمد بن سعيد"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Aḥmad ibn Saʿīd"]
+  records = ["IST-4029-02"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in IST-4029-02: ʿAbd al-Raḥmān ibn Yaḥyā → Aḥmad ibn Saʿīd → Isḥāq ibn Ibrāhīm. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100279"
+name = "ʿAbd al-Raḥmān ibn al-Ḥasan"
+name_is_alias = false
+arabic = "عبد الرحمن بن الحسن"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["ʿAbd al-Raḥmān ibn al-Ḥasan"]
+  records = ["MAN-3311"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in MAN-3311: Abū Muḥammad ibn Ḥayyān → ʿAbd al-Raḥmān ibn al-Ḥasan → Hārūn ibn Isḥāq. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100280"
+name = "ʿAbd al-Wārith"
+name_is_alias = false
+arabic = "عبد الوارث"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["ʿAbd al-Wārith"]
+  records = ["IST-4029-01"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in IST-4029-01: Ibn ʿAbd al-Barr → ʿAbd al-Wārith → Qāsim ibn Aṣbagh. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100281"
+name = "al-Ḥasan ibn ʿAlī"
+name_is_alias = false
+arabic = "الحسن بن علي"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Al-Ḥasan ibn ʿAlī"]
+  records = ["AAM-3007"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in AAM-3007: Ibn Abī ʿĀṣim → al-Ḥasan ibn ʿAlī → Muḥammad ibn al-Ḥasan. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100282"
+name = "ʿUmar ibn Muḥammad ibn al-Ḥasan"
+arabic = "عمر بن محمد بن الحسن"
+status = "accepted"
+basis = "record"
+evidence = "MKB-69 gives the name in full in its Arabic isnād, its transliterated isnād and its Arabic isnād flow (عمر بن محمد بن الحسن, ʿUmar ibn Muḥammad ibn al-Ḥasan); its English isnād flow shortens it to ʿUmar ibn Muḥammad. Recorded only in MKB-69; not identified with any other narrator of the collection."
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["ʿUmar ibn Muḥammad"]
+  records = ["MKB-69"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in MKB-69: Zakariyyā al-Sājī → ʿUmar ibn Muḥammad → Sufyān al-Thawrī; the record's Arabic gives عمر بن محمد بن الحسن. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100283"
+name = "Muḥammad ibn Ibrāhīm [MAN-3310]"
+name_is_alias = false
+arabic = "محمد بن إبراهيم"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Muḥammad ibn Ibrāhīm"]
+  records = ["MAN-3310"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in MAN-3310: Abū Nuʿaym → Muḥammad ibn Ibrāhīm → al-Ḥusayn ibn Muḥammad al-Ḥarrānī. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100284"
+name = "Muḥammad ibn Ibrāhīm [NAS-3379]"
+name_is_alias = false
+arabic = "محمد بن إبراهيم"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Muḥammad ibn Ibrāhīm"]
+  records = ["NAS-3379"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in NAS-3379: ʿUmāra ibn Ghaziyya → Muḥammad ibn Ibrāhīm → Abū Salama ibn ʿAbd al-Raḥmān. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100285"
+name = "Isḥāq ibn Ibrāhīm [IST-4029-02]"
+name_is_alias = false
+arabic = "إسحاق بن إبراهيم"
+status = "accepted"
+basis = "record"
+note = "Recorded only under this form; fuller identification to be confirmed."
+  [[identity.scoped]]
+  forms = ["Isḥāq ibn Ibrāhīm"]
+  records = ["IST-4029-02"]
+  status = "accepted"
+  basis = "record"
+  evidence = "Recorded once, in IST-4029-02: Aḥmad ibn Saʿīd → Isḥāq ibn Ibrāhīm → Muḥammad ibn ʿAlī → Yaḥyā ibn Maʿīn. Not identified with any other narrator of the collection."
+
+[[identity]]
+id = "N100286"
+name = "Aḥmad ibn Zuhayr [MTA-2042]"
+name_is_alias = false
+arabic = "أحمد بن زهير"
+status = "proposed"
+basis = "editorial"
+evidence = "MTA-2042: al-Ṭabarānī → Aḥmad ibn Zuhayr → ʿUbayd Allāh ibn Saʿd al-Zuhrī → Abū al-Jawwāb → Sufyān al-Thawrī. The same name form denotes Ibn Abī Khaythama (Aḥmad ibn Zuhayr ibn Ḥarb) in IST-4029-01, but nothing in the collection shows that al-Ṭabarānī's shaykh is the same man (general rijāl knowledge suggests a different Aḥmad ibn Zuhayr, al-Tustarī — unverified here). Kept apart pending confirmation."
+  [[identity.scoped]]
+  forms = ["Aḥmad ibn Zuhayr"]
+  records = ["MTA-2042"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "MTA-2042: al-Ṭabarānī → Aḥmad ibn Zuhayr → ʿUbayd Allāh ibn Saʿd al-Zuhrī → Abū al-Jawwāb → Sufyān al-Thawrī. The same name form denotes Ibn Abī Khaythama (Aḥmad ibn Zuhayr ibn Ḥarb) in IST-4029-01, but nothing in the collection shows that al-Ṭabarānī's shaykh is the same man (general rijāl knowledge suggests a different Aḥmad ibn Zuhayr, al-Tustarī — unverified here). Kept apart pending confirmation."
+
+[[identity]]
+id = "N100287"
+name = "ʿAbd Allāh ibn Jaʿfar [MSC-7377]"
+name_is_alias = false
+arabic = "عبد الله بن جعفر"
+status = "proposed"
+basis = "editorial"
+evidence = "MSC-7377: Abū Nuʿaym → ʿAbd Allāh ibn Jaʿfar → Yūnus ibn Ḥabīb → Abū Dāwūd al-Ṭayālisī. The same name form denotes Ibn Durustawayh in DNB-001 (on Yaʿqūb ibn Sufyān's route); nothing in the collection shows that Abū Nuʿaym's shaykh is the same man. Kept apart pending confirmation."
+  [[identity.scoped]]
+  forms = ["ʿAbd Allāh ibn Jaʿfar"]
+  records = ["MSC-7377"]
+  status = "proposed"
+  basis = "editorial"
+  evidence = "MSC-7377: Abū Nuʿaym → ʿAbd Allāh ibn Jaʿfar → Yūnus ibn Ḥabīb → Abū Dāwūd al-Ṭayālisī. The same name form denotes Ibn Durustawayh in DNB-001 (on Yaʿqūb ibn Sufyān's route); nothing in the collection shows that Abū Nuʿaym's shaykh is the same man. Kept apart pending confirmation."
+
+# ----------------------------------------------------------------------------------------------------
+# Reviewed occurrence mappings (one mention in one record)
+# ----------------------------------------------------------------------------------------------------
+
+[[mapping]]
+record = "MSC-7376"
+position = 7
+form = "ʿUrwa"
+id = "N000002"
+status = "accepted"
+evidence = "MSC-7376 as recorded: … Maʿmar ibn Rāshid → Hishām ibn ʿUrwa → ʿUrwa → al-Zuhrī → ʿUrwa. Position 7 is the ʿUrwa from whom Hishām ibn ʿUrwa transmits (his father, as in every parallel route)."
+
+[[mapping]]
+record = "MSC-7376"
+position = 9
+form = "ʿUrwa"
+id = "N000002"
+status = "accepted"
+evidence = "MSC-7376 as recorded: … al-Zuhrī → ʿUrwa (last element). MKB-30 records al-Ṭabarānī's same transmission (Isḥāq ibn Ibrāhīm al-Dabarī → ʿAbd al-Razzāq → Maʿmar → al-Zuhrī → ʿUrwa ibn al-Zubayr). The repeated name is preserved as two occurrences of one narrator."
+
+# ----------------------------------------------------------------------------------------------------
+# Distinct-person rules (these narrators must never be merged)
+# ----------------------------------------------------------------------------------------------------
+
+[[distinct]]
+ids = ["N000005", "N000029"]
+evidence = "Two narrators share the kunya Abū Muʿāwiya: Muḥammad ibn Khāzim al-Ḍarīr (N000005) and ʿAbd Allāh ibn Muʿāwiya al-Zubayrī (N000029; profile heading: ‘Abū Muʿāwiya ʿAbd Allāh b. Muʿāwiya … al-Zubayrī’). Both transmit from Hishām ibn ʿUrwa."
+
+[[distinct]]
+ids = ["N000024", "N100245"]
+evidence = "Yaḥyā ibn Ayyūb al-Ghāfiqī transmits from ʿUmāra ibn Ghaziyya (NAS-3379); Yaḥyā ibn Ayyūb al-ʿAllāf is al-Ṭabarānī's immediate shaykh (MKB-46), several generations later."
+
+[[distinct]]
+ids = ["N100011", "N100147"]
+evidence = "Two shaykhs of al-Ḥākim named Muḥammad ibn Yaʿqūb with different kunyas: Abū al-ʿAbbās (al-Aṣamm) and Abū ʿAbd Allāh (SBK-13659)."
+
+[[distinct]]
+ids = ["N100041", "N100055"]
+evidence = "Two different men with the kunya Abū Dāwūd: the compiler of the Sunan (al-Sijistānī) and the compiler of the Musnad (al-Ṭayālisī)."
+
+[[distinct]]
+ids = ["N000021", "N100169"]
+evidence = "Two different men with the kunya Abū Usāma: Ḥammād ibn Usāma al-Kūfī, who transmits from Hishām ibn ʿUrwa, and Abū Usāma al-Ḥalabī, the shaykh of al-Aṣamm (SBK-13423)."
+
+[[distinct]]
+ids = ["N100017", "N100101", "N100285"]
+evidence = "Three men named Isḥāq ibn Ibrāhīm: Ibn Rāhwayh (pupil of Abū Muʿāwiya), al-Dabarī (pupil of ʿAbd al-Razzāq and shaykh of al-Ṭabarānī), and the transmitter of IST-4029-02, who stands two links below Yaḥyā ibn Maʿīn — himself a pupil of Abū Muʿāwiya in that record."
+
+[[distinct]]
+ids = ["N100106", "N100067"]
+evidence = "Father and son in one route (BAL-004, TIS-001): ʿAbd al-Raḥmān ibn Abī al-Rijāl transmits from his father Abū al-Rijāl Muḥammad ibn ʿAbd al-Raḥmān."
+
+[[distinct]]
+ids = ["N000001", "N100100", "N100189"]
+evidence = "Three narrators named Hishām occur in the collection; the bare ism is therefore never a global alias of Hishām ibn ʿUrwa."
+
+[[distinct]]
+ids = ["N000001", "N100135"]
+evidence = "MKB-50: ʿAbd Allāh ibn Muḥammad ibn Yaḥyā ibn ʿUrwa transmits from Hishām ibn ʿUrwa — another descendant of ʿUrwa (through Yaḥyā ibn ʿUrwa) in the same chain; ‘Ibn ʿUrwa’ is therefore not a safe designation for Hishām."
+
+[[distinct]]
+ids = ["N100012", "N100078"]
+evidence = "Two different men with the kunya Abū ʿAwāna: the compiler of the Mustakhraj (al-Isfarāyīnī) and al-Waḍḍāḥ, who transmits from ʿAbd al-Malik ibn ʿUmayr and al-Aʿmash."
+
+[[distinct]]
+ids = ["N100007", "N100167"]
+evidence = "Two different men with the kunya Abū Nuʿaym: the compiler al-Iṣbahānī and al-Faḍl ibn Dukayn al-Kūfī (TIS-005 chain list: Abū Nuʿaym al-Faḍl ibn Dukayn)."
+
+[[distinct]]
+ids = ["N000011", "N100019"]
+evidence = "Sufyān al-Thawrī and Sufyān ibn ʿUyayna both transmit this report from Hishām ibn ʿUrwa; the bare ism is never a global alias."
+
+[[distinct]]
+ids = ["N000026", "N100028", "N000021"]
+evidence = "Ḥammād ibn Salama, Ḥammād ibn Zayd and (Abū Usāma) Ḥammād ibn Usāma all transmit this report from Hishām ibn ʿUrwa; the bare ism is never a global alias."
+
+[[distinct]]
+ids = ["N100283", "N100284"]
+evidence = "Different generations: in NAS-3379 Muḥammad ibn Ibrāhīm transmits directly from Abū Salama ibn ʿAbd al-Raḥmān; in MAN-3310 he is the immediate shaykh of Abū Nuʿaym, seven links from ʿĀʾisha."
+
+[[distinct]]
+ids = ["N100281", "N100172"]
+evidence = "Different generations: al-Ḥasan ibn ʿAlī is the immediate shaykh of Ibn Abī ʿĀṣim (AAM-3007); al-Ḥasan ibn ʿAlī al-Farazādhī transmits from al-Murshid bi-llāh four links later in the chain of AMI-197."
+
+[[distinct]]
+ids = ["N100083", "N100267"]
+evidence = "Father and son by the name itself: Ibn Abī Khaythama is the son of an Abū Khaythama; the Abū Khaythama of MAW-4270 transmits from Jarīr ibn ʿAbd al-Ḥamīd, a generation earlier."
+
+[[distinct]]
+ids = ["N100241", "N100242"]
+evidence = "Father and son in one route (MHK-6714): Yazīd ibn Yazīd ibn Jābir transmits from Yazīd ibn Jābir."
+
+[[distinct]]
+ids = ["N100063", "N100223"]
+evidence = "Different nisbas and generations: al-Firyābī is a pupil of Sufyān al-Thawrī; al-Farabrī transmits the Ṣaḥīḥ from al-Bukhārī (BGH-3224)."
+
+# ----------------------------------------------------------------------------------------------------
+# Possible duplicates (review notes only: nothing is merged)
+# ----------------------------------------------------------------------------------------------------
+
+[[possible_duplicate]]
+ids = ["N100047", "N100070"]
+note = "The same place in the same isnād (… Ismāʿīl ibn Abī Khālid → ʿAbd al-Raḥmān ibn (Abī) al-Ḍaḥḥāk → …) is filled by ʿAbd Allāh ibn Zayd ibn Judʿān in AAM-3036 and by ʿAbd al-Raḥmān ibn Muḥammad ibn Zayd ibn Judʿān in MIS-34453 and MKB-77, but the names differ and AAM-3036 continues through ʿAbd Allāh ibn Ṣafwān. Not merged."
+
+[[possible_duplicate]]
+ids = ["N100177", "N100178"]
+note = "‘al-Ḥārith ibn Abī Usāma’ (MSC-7375) may be the nasab-to-grandfather form of ‘al-Ḥārith ibn Muḥammad ibn Abī Usāma’ (TAB-002); the collection has no shared route that shows it. Not merged."
+
+[[possible_duplicate]]
+ids = ["N100266", "N100086"]
+note = "Al-Ṣaghānī (MAW-4267, MAW-4269) and Abū Bakr Muḥammad ibn Isḥāq (SBK-13657, SBK-20984) may or may not be one man; the records give no nisba for the latter. Not merged."
