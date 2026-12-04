@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ṭabaqāt Dashboard</title>
+  <meta name="description" content="Narrator generations (ṭabaqāt), route-specific transmission levels and review queues of the Jarh repository, regenerated automatically from its research files.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/dashboard.css?v=__BUILD_VERSION__">
+  <link rel="stylesheet" href="css/tabaqat.css?v=__BUILD_VERSION__">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("jarh-dashboard-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) { /* storage unavailable: follow the system setting */ }
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-title">
+          <h1>Ṭabaqāt Dashboard</h1>
+          <span class="ar" lang="ar" dir="rtl">طبقات الرواة</span>
+        </div>
+        <div class="brand-controls">
+          <a class="btn small" href="../" id="isnad-link">Isnād dashboard</a>
+          <button type="button" class="btn small" id="theme-toggle" aria-label="Switch colour theme">Theme</button>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Ṭabaqāt dashboard views" id="nav">
+        <a href="#/tabaqat" data-view="tabaqat">Ṭabaqāt</a>
+        <a href="#/narrators" data-view="narrators">Narrators</a>
+        <a href="#/routes" data-view="routes">Routes</a>
+        <a href="#/review" data-view="review">Review</a>
+      </nav>
+    </div>
+    <div class="freshness" id="freshness" aria-live="polite"><span>Loading dataset information…</span></div>
+  </header>
+
+  <div class="filterbar-wrap" id="filterbar" hidden></div>
+
+  <main id="main" tabindex="-1">
+    <div class="loading"><span class="spinner" aria-hidden="true"></span><span>Loading the latest dataset…</span></div>
+  </main>
+
+  <footer class="site" id="footer">
+    Generated automatically from the Jarh repository: the narration records, the narrator register and profiles,
+    the supplementary lists and the sourced ṭabaqa classifications. Every count is recalculated on each update of the default branch.
+  </footer>
+
+  <noscript>
+    <div class="error-box" style="max-width:720px;margin:24px auto">This dashboard needs JavaScript to load and display the dataset.</div>
+  </noscript>
+
+  <script type="module" src="js/app.js?v=__BUILD_VERSION__"></script>
+</body>
+</html>

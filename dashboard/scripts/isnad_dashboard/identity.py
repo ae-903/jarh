@@ -14,6 +14,13 @@ Confirmed standard
     Short (single-component) and very common two-part names are *not* merged
     across records: such a mention stays a record-scoped, unresolved identity.
 
+    When the canonical register resolves a mention (``canonical.py``: explicit
+    ID, reviewed mapping, record-scoped alias or unique global alias), that
+    resolution is authoritative: the mention receives the register's permanent
+    narrator ID and its name forms are *not* fed into the name-based matching
+    below, so a form that is safe in one record never leaks into another.
+    Rules (1) and (2) then only apply to mentions the register leaves unresolved.
+
 Provisional standard
     Additionally accepts *potential* matches (diacritic-insensitive spelling,
     identical content tokens, a shorter form contained in exactly one longer form,
@@ -82,12 +89,21 @@ class Register:
     issues: list[dict] = field(default_factory=list)
 
     def lookup(self, key: str, narration_id: str, status: str) -> RegisterEntry | None:
-        for entry in self.entries:
-            if entry.status != status:
-                continue
-            if key in {strict_key(f) for f in entry.forms}:
-                if not entry.records or narration_id in entry.records:
-                    return entry
+        index = self.__dict__.get("_index")
+        if index is None or self.__dict__.get("_indexed") != len(self.entries):
+            index = {}
+            for entry in self.entries:
+                for form in entry.forms:
+                    index.setdefault((entry.status, strict_key(form)), []).append(entry)
+            self.__dict__["_index"], self.__dict__["_indexed"] = index, len(self.entries)
+        # Record-scoped entries take precedence over global ones.
+        candidates = index.get((status, key), [])
+        for entry in candidates:
+            if entry.records and narration_id in entry.records:
+                return entry
+        for entry in candidates:
+            if not entry.records:
+                return entry
         return None
 
     def is_distinct(self, keys_a: set[str], keys_b: set[str]) -> bool:
@@ -193,9 +209,26 @@ def _forms_for_mention(mention: Mention, compiler_field: str | None) -> list[tup
     return out
 
 
+CANONICAL_BASIS_LABELS = {
+    "explicit-id": "narrator ID written in the narration file",
+    "mapping": "reviewed occurrence mapping (scholarly register)",
+    "scoped-alias": "record-scoped alias (scholarly register)",
+    "global-alias": "register name form",
+}
+
+
 def resolve_identities(records: list[NarrationRecord], register: Register,
-                       source_compiler: dict[str, str | None] | None = None) -> IdentityResult:
+                       source_compiler: dict[str, str | None] | None = None,
+                       canonical=None, creg=None) -> IdentityResult:
+    """Resolve every mention under the confirmed and the provisional standard.
+
+    ``canonical`` (a :class:`canonical.CanonicalResult`) and ``creg`` (the
+    :class:`register.CanonicalRegister`) are optional; when given, canonical
+    resolutions take precedence over name-based matching.
+    """
     uf = UnionFind()
+    canonical_ids: set[str] = set()
+    canonical_evidence: dict[str, list[dict]] = defaultdict(list)
     key_forms: dict[str, Counter] = defaultdict(Counter)
     union_evidence: list[dict] = []
     reg_nodes: dict[str, RegisterEntry] = {}
@@ -214,11 +247,31 @@ def resolve_identities(records: list[NarrationRecord], register: Register,
                     mention_plan[slot] = (kind,)
                     continue
                 forms = _forms_for_mention(m, compiler_field)
+                can = canonical.resolutions.get(slot) if canonical is not None else None
+                if can is not None and can.id and creg is not None and can.id in creg.identities:
+                    person = creg.identities[can.id]
+                    node = f"CAN#{person.id}"
+                    if node not in reg_nodes:
+                        reg_nodes[node] = RegisterEntry(index=-1, reg_id=person.id, name=person.name,
+                                                        arabic=person.arabic, forms=[], records=[],
+                                                        status="confirmed", evidence=person.evidence)
+                    uf.add(node)
+                    canonical_ids.add(person.id)
+                    ev = {"type": CANONICAL_BASIS_LABELS.get(can.basis, can.basis),
+                          "a": can.via_form or m.element.name, "b": person.name,
+                          "record": rec.narration_id, "detail": can.evidence}
+                    seen_ev = canonical_evidence[person.id]
+                    if (len(seen_ev) < 60 and not any(
+                            e["type"] == ev["type"] and e["a"] == ev["a"] and e["detail"] == ev["detail"] for e in seen_ev)):
+                        seen_ev.append(ev)
+                    mention_plan[slot] = ("shared", node, forms)
+                    continue
                 reg_entry = None
-                for form, _ in forms:
-                    reg_entry = register.lookup(strict_key(form), rec.narration_id, "confirmed")
-                    if reg_entry:
-                        break
+                if canonical is None:
+                    for form, _ in forms:
+                        reg_entry = register.lookup(strict_key(form), rec.narration_id, "confirmed")
+                        if reg_entry:
+                            break
                 specific = [(f, b) for f, b in forms if name_specificity(f) == "specific"]
                 for f, _ in forms:
                     key_forms[strict_key(f)][f] += 1
@@ -287,7 +340,7 @@ def resolve_identities(records: list[NarrationRecord], register: Register,
     for root, members in groups.items():
         regs = [reg_nodes[m] for m in members if m in reg_nodes]
         keys = [m for m in members if m not in reg_nodes]
-        if len(regs) > 1:
+        if len({r.reg_id or r.name for r in regs}) > 1:
             issues.append({"code": "register-entries-linked", "severity": "warning",
                            "message": "Register identities were linked by in-record evidence: "
                                       + ", ".join(r.name for r in regs)})
@@ -366,6 +419,9 @@ def resolve_identities(records: list[NarrationRecord], register: Register,
         if reg_names:
             ident.display = reg_names[0]
             ident.status = "confirmed (scholarly register)"
+            if ident.id in canonical_ids and creg is not None and creg.identities[ident.id].status != "accepted":
+                ident.status = f"{creg.identities[ident.id].status} in the scholarly register (ID written in the record)"
+            ident.evidence.extend(canonical_evidence.get(ident.id, []))
         else:
             specific = [f for f in recorded if name_specificity(f) == "specific"] or list(recorded) or list(ident.forms)
             ident.display = max(specific, key=lambda f: (recorded.get(f, 0), len(content_tokens(f)), f))
@@ -426,7 +482,34 @@ def resolve_identities(records: list[NarrationRecord], register: Register,
                 score += 1
         return score
 
+    # What the register proposes for mentions it leaves unresolved.  Where it has a
+    # proposal, that proposal is the provisional answer: spelling heuristics do not
+    # compete with it.
+    proposed_targets: dict[str, list[tuple[str, str]]] = {}
+    if creg is not None:
+        for ident in shared + scoped:
+            if ident.id in canonical_ids:
+                continue
+            targets: list[tuple[str, str]] = []
+            for slot in ident.mentions:
+                _, m, rec = mention_info[slot]
+                for form, _ in mention_plan[slot][2]:
+                    key = strict_key(form)
+                    for cid in creg.scoped_proposed.get((key, rec.narration_id), []):
+                        block = creg.scoped_evidence.get((key, rec.narration_id, cid))
+                        targets.append((cid, (block.evidence if block else "") or creg.identities[cid].evidence))
+                    for cid in creg.global_proposed.get(key, []):
+                        targets.append((cid, creg.identities[cid].evidence))
+            if targets:
+                proposed_targets[ident.id] = targets
+
     def blocked(a: str, b: str) -> bool:
+        # Two people the register keeps apart are never merged on name similarity:
+        # the register is where such a merge has to be recorded.
+        if a in canonical_ids and b in canonical_ids:
+            return True
+        if a in proposed_targets or b in proposed_targets:
+            return True
         return register.is_distinct(keys_of[a], keys_of[b])
 
     def link(a: str, b: str, reason: str, detail: str = "", context: int | None = None) -> None:
@@ -524,9 +607,26 @@ def resolve_identities(records: list[NarrationRecord], register: Register,
             if len(lk_b) >= 10 and abs(len(lk_a) - len(lk_b)) <= 1 and levenshtein(lk_a, lk_b, 1) <= 1:
                 link(sorted(ids_a)[0], sorted(ids_b)[0], "near-identical spelling (possible typo)", f"{lk_a} / {lk_b}")
 
-    # Register entries marked "proposed".
+    # Proposed identifications and possible duplicates recorded in the canonical register.
+    if creg is not None:
+        for ident_id, targets in sorted(proposed_targets.items()):
+            present = sorted({cid for cid, _ in targets if cid in identities and cid != ident_id})
+            if len(present) == 1 and prov.find(ident_id) != prov.find(present[0]):
+                detail = next(d for cid, d in targets if cid == present[0])
+                prov.union(ident_id, present[0])
+                potential_links.append({"a": ident_id, "b": present[0], "context": 0,
+                                        "reason": "proposed in scholarly register", "detail": detail})
+        for ids, note in creg.possible_duplicates:
+            present = [i for i in ids if i in identities]
+            for other in present[1:]:
+                if prov.find(present[0]) != prov.find(other) and not creg.are_distinct(present[0], other):
+                    prov.union(present[0], other)
+                    potential_links.append({"a": present[0], "b": other, "context": 0,
+                                            "reason": "possible duplicate noted in scholarly register", "detail": note})
+
+    # Register entries marked "proposed" (register read without canonical resolution).
     for entry in register.entries:
-        if entry.status != "proposed":
+        if entry.status != "proposed" or canonical is not None:
             continue
         keys = {strict_key(f) for f in entry.forms}
         hits = sorted({i.id for i in shared + scoped if keys_of[i.id] & keys and (
@@ -539,6 +639,8 @@ def resolve_identities(records: list[NarrationRecord], register: Register,
     for ident in sorted(scoped, key=lambda x: x.id):
         if prov.find(ident.id) != ident.id and any(pl["a"] == ident.id or pl["b"] == ident.id for pl in potential_links):
             continue  # already linked by a proposed register entry
+        if ident.id in proposed_targets:
+            continue  # the register's own proposal stands (possibly: a separate person)
         candidates = set(by_loose.get(loose_key(ident.display), []))
         candidates |= compatible_holders(ident.display)
         for ak in arab_of[ident.id]:

@@ -1,15 +1,26 @@
 #!/usr/bin/env python3
-"""Regenerate every dashboard dataset from the narrations/ directory.
+"""Regenerate every dataset of both dashboards from the repository's research files.
 
 Usage (from the repository root):
 
     python dashboard/scripts/generate_dashboard_data.py
 
-Only ``narrations/`` is read as data.  The dashboard's own configuration in
-``dashboard/config/`` (narrator identity register, source mappings) is applied
-on top.  Output is written to ``dashboard/data/`` (or ``--out``).  The command
-exits with status 1 if the generated data is internally inconsistent, so a
-failing build never replaces the last good deployment.
+What is read:
+
+* ``narrations/``  – the narration records (the only source of routes and counts);
+* ``narrators/``   – the narrator profiles (biography and criticism, joined by narrator ID);
+* the supplementary lists named in ``dashboard/config/collections.toml`` (``muallaq/``,
+  ``mursal_reports/``, ``muntaqi_reports/``) – annotations on existing records, never new records;
+* every other folder is inventoried, and a file that is not read is reported, not ignored.
+
+The dashboards' own configuration in ``dashboard/config/`` is applied on top: the narrator
+register, the sourced ṭabaqa classifications, the list of collections and the source mappings.
+Output is written to ``dashboard/data/`` (or ``--out``).
+
+The command exits with status 1 if the generated data is internally inconsistent or if the
+register, the classifications or the collection list contain an integrity error (two people under
+one ID, an alias accepted for two people, a reference to a narrator who does not exist, …), so a
+failing build never replaces the last good deployment.  Unfinished research never fails the build.
 """
 
 from __future__ import annotations
@@ -68,6 +79,17 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Classified occurrences:        {s_c['occurrences_classified']} confirmed / {s_p['occurrences_classified']} provisional")
     print(f"Sources:                       {manifest['counts']['sources']}")
     print(f"Data-quality issues:           {q.get('error', 0)} errors, {q.get('warning', 0)} warnings, {q.get('info', 0)} notes")
+    t = datasets["tabaqat.json"]["metrics"]
+    by_status = t["routes_by_status"]
+    print(f"Identified narrators:          {t['narrators']} people ({t['mentions']['resolved']} resolved mentions; "
+          f"{t['unresolved_mentions']} unresolved mentions kept apart)")
+    print(f"Ṭabaqa classification:         {t['assigned']} assigned, {t['awaiting_classification']} awaiting, "
+          f"{t['no_generation_in_source']} with no generation in the source")
+    print(f"Routes and levels:             {t['routes']} routes ({t['routes_independent']} independent, {t['routes_borrowed']} reproduced); "
+          f"{by_status.get('exact', 0)} with exact levels, {by_status.get('partial', 0)} exact up to a break, "
+          f"{by_status.get('unanchored', 0)} without an anchor")
+    print(f"Supplementary annotations:     {sum(t['annotations'].values())} on {t['annotated_records']} records "
+          f"({', '.join(f'{k} {v}' for k, v in sorted(t['annotations'].items()))}); documentary records: {t['records']}")
     if not args.check:
         print(f"Wrote {len(manifest['files']) + 1} files to {out} in {time.time() - started:.1f}s "
               f"(dataset version {manifest['dataset_version']})")

@@ -90,12 +90,21 @@ export async function render(el, params) {
       h("ul", {}, quality.skipped_files.map((s) => h("li", {}, h("code", {}, s.path), ` — ${s.reason}`)))));
   }
 
+  // A ready-to-complete stanza for dashboard/config/narrator_identities.toml.  A short or common
+  // form is always scoped to its records; the evidence is left for the researcher to write
+  // (an identification without evidence is not applied by the build).
   function tomlFor(row) {
-    const lines = ["[[identity]]", `name = "${(row.suggested_full_name || row.form).replace(/"/g, '\\"')}"`];
-    if (row.arabic) lines.push(`arabic = "${row.arabic.replace(/"/g, '\\"')}"`);
-    lines.push(`aliases = ["${row.form.replace(/"/g, '\\"')}"]`);
-    if (!row.suggested_identity || row.ambiguous_mentions) lines.push(`records = [${row.records.map((r) => `"${r}"`).join(", ")}]`);
-    lines.push('status = "confirmed"', 'evidence = "…"');
+    const q = (v) => `"${String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+    const scoped = ["  [[identity.scoped]]", `  forms = [${q(row.form)}]`, `  records = [${row.records.map(q).join(", ")}]`,
+      '  status = "accepted"', '  basis = "editorial"', '  evidence = "…"'];
+    if (/^N\d{6}$/.test(row.suggested_identity || "")) {
+      return [`# If this is ${row.suggested_display || row.suggested_full_name} (${row.suggested_identity}): paste under the [[identity]] with that id`,
+        ...scoped].join("\n");
+    }
+    const lines = ["[[identity]]", 'id = "N1…"   # next free ID: python3 dashboard/scripts/suggest_register_entries.py --next-id',
+      'name = "…"   # the fuller, unambiguous name'];
+    if (row.arabic) lines.push(`arabic = ${q(row.arabic)}`);
+    lines.push('status = "accepted"', 'basis = "editorial"', 'evidence = "…"', ...scoped);
     return lines.join("\n");
   }
 

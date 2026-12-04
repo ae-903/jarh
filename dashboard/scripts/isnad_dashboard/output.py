@@ -83,6 +83,118 @@ def validate(datasets: dict) -> list[str]:
                 for cid in cell["chains"]:
                     if cid not in table:
                         errors.append(f"{std}/{level}: overlap references unknown chain {cid}")
+    errors.extend(validate_tabaqat(datasets))
+    # Integrity errors of the narrator register, the classifications or the
+    # collection list: publishing would count the wrong people.
+    for item in datasets["quality.json"].get("blocking", []):
+        errors.append(f"blocking [{item['code']}]: {item['message']}")
+    return errors
+
+
+def validate_tabaqat(datasets: dict) -> list[str]:
+    """Internal consistency of the Tabaqat datasets (people, routes, levels, annotations)."""
+    if "tabaqat.json" not in datasets:
+        return []
+    errors: list[str] = []
+    tab = datasets["tabaqat.json"]
+    occ_ids = {o["id"] for o in datasets["occurrences.json"]["occurrences"]}
+    narration_ids = {n["id"] for n in datasets["narrations.json"]["narrations"]}
+    people = {n["id"]: n for n in tab["narrators"]}
+    if len(people) != len(tab["narrators"]):
+        errors.append("tabaqat: a narrator ID is listed twice (one person = one ID)")
+    population = [n for n in tab["narrators"] if n["occurs"] and n["identity"]["status"] == "accepted"]
+    m = tab["metrics"]
+    if m["narrators"] != len(population):
+        errors.append("tabaqat: identified-narrator metric does not match the narrator list")
+    if m["assigned"] != sum(1 for n in population if n["tabaqa"] is not None):
+        errors.append("tabaqat: assigned metric does not match the narrator list")
+    if m["assigned"] + m["awaiting_classification"] + m["no_generation_in_source"] != m["narrators"]:
+        errors.append("tabaqat: assigned + awaiting + no generation in the source != identified narrators")
+    groups = tab.get("state_groups", {})
+    if m["awaiting_classification"] != sum(m["states"].get(s, 0) for s in groups.get("awaiting", [])):
+        errors.append("tabaqat: awaiting-classification metric does not match the classification states")
+    if sum(m["states"].values()) != m["narrators"]:
+        errors.append("tabaqat: classification states do not sum to the identified narrators")
+    # One documentary record = one narration file (two files that repeat one Narration ID are two
+    # files; the repetition is reported as a data-quality issue and counted once as evidence).
+    n_files = len(datasets["narrations.json"]["narrations"])
+    if m["records"] != n_files or len(tab["records"]) != n_files:
+        errors.append("tabaqat: documentary-record count differs from the narration records")
+    route_ids = {r["id"] for r in tab["routes"]}
+    if route_ids != occ_ids or len(tab["routes"]) != len(route_ids):
+        errors.append("tabaqat: routes differ from the recorded occurrences")
+    if sum(m["routes_by_status"].values()) != len(tab["routes"]):
+        errors.append("tabaqat: route statuses do not sum to the routes")
+    scheme = tab.get("scheme")
+    generations = {t["n"] for t in scheme["tabaqat"]} if scheme else set()
+    if scheme and sum(t["narrators"] for t in scheme["tabaqat"]) != m["assigned"]:
+        errors.append("tabaqat: generation rows do not sum to the assigned narrators")
+    seen_mentions = {pid: 0 for pid in people}
+    records_seen: dict[str, set] = {pid: set() for pid in people}
+    levels_seen: dict[str, set] = {pid: set() for pid in people}
+    unresolved = 0
+    for r in tab["routes"]:
+        if r["nid"] not in narration_ids:
+            errors.append(f"tabaqat: route {r['id']} belongs to unknown record {r['nid']}")
+        if len(r["links"]) != max(0, len(r["m"]) - 1):
+            errors.append(f"tabaqat: route {r['id']} link count mismatch")
+        anchors = [i for i, x in enumerate(r["m"]) if x["ls"] == "anchor"]
+        if r["anchored"] != (len(anchors) == 1) or (anchors and r["m"][anchors[0]]["lv"] != 0):
+            errors.append(f"tabaqat: route {r['id']} anchor inconsistent")
+        if anchors and tab["anchor"] and r["m"][anchors[0]]["id"] != tab["anchor"]["id"]:
+            errors.append(f"tabaqat: route {r['id']} is anchored at a mention that is not the anchor")
+        for x in r["m"]:
+            if x["id"] is not None:
+                if x["id"] not in people:
+                    errors.append(f"tabaqat: route {r['id']} references unknown narrator {x['id']}")
+                    continue
+                seen_mentions[x["id"]] += 1
+                if r["independent"]:
+                    records_seen[x["id"]].add(r["nid"])
+                    if x["ls"] in {"exact", "anchor"}:
+                        levels_seen[x["id"]].add(x["lv"])
+            elif x["k"] == "narrator":
+                unresolved += 1
+            if x["ls"] == "exact" and (x["lv"] is None or x["lv"] < 1):
+                errors.append(f"tabaqat: route {r['id']} has an exact level below 1")
+            if x["ls"] not in {"exact", "anchor"} and x["lv"] is not None:
+                errors.append(f"tabaqat: route {r['id']} gives a level to a position that is not exact")
+        for a in r["ann"]:
+            for pos in (a["from"], a["to"]):
+                if pos is not None and not 0 <= pos < len(r["m"]):
+                    errors.append(f"tabaqat: annotation {a['a']} points outside route {r['id']}")
+    if unresolved != m["unresolved_mentions"] or unresolved != len(tab["unresolved"]):
+        errors.append("tabaqat: unresolved-mention count mismatch")
+    for pid, n in people.items():
+        if n["n_mentions"] != seen_mentions[pid]:
+            errors.append(f"tabaqat: {pid} mention count mismatch")
+        if n["records"] != sorted(records_seen[pid]) or n["n_records"] != len(records_seen[pid]):
+            errors.append(f"tabaqat: {pid} linked records mismatch")
+        if n["levels"] != sorted(levels_seen[pid]):
+            errors.append(f"tabaqat: {pid} observed levels mismatch")
+        if n["tabaqa"] is not None and n["tabaqa"] not in generations:
+            errors.append(f"tabaqat: {pid} assigned to a generation the scheme does not define")
+        if n["tabaqa"] is not None and not any(a["status"] == "accepted" and a["quote"] for a in n["assertions"]):
+            errors.append(f"tabaqat: {pid} has a ṭabaqa without an accepted, quoted assertion")
+        for rel in n["teachers"] + n["students"] + n["broken_links"]:
+            if rel["id"] not in people:
+                errors.append(f"tabaqat: {pid} relation to unknown narrator {rel['id']}")
+    ann_ids = set()
+    for a in tab["annotations"]:
+        if a["id"] in ann_ids:
+            errors.append(f"tabaqat: annotation id {a['id']} is used twice")
+        ann_ids.add(a["id"])
+        for t in a["targets"]:
+            if t["occurrence"] not in route_ids:
+                errors.append(f"tabaqat: annotation {a['id']} targets unknown route {t['occurrence']}")
+    for r in tab["routes"]:
+        for a in r["ann"]:
+            if a["a"] not in ann_ids:
+                errors.append(f"tabaqat: route {r['id']} carries unknown annotation {a['a']}")
+    profiles = datasets.get("tabaqat_profiles.json", {}).get("profiles", {})
+    for pid, n in people.items():
+        if (n["profile"] is not None) != (pid in profiles):
+            errors.append(f"tabaqat: {pid} profile flag does not match the profile dataset")
     return errors
 
 

@@ -1,0 +1,89 @@
+# Input collections read by the dashboards
+# ========================================
+#
+# Every top-level directory of the repository that holds research data is
+# listed here, with the adapter that reads it.  A directory that is NOT listed
+# is never read: its files appear in the Review view as "not configured", so a
+# new folder cannot silently be ignored or silently change a count.
+#
+# Adapters
+#   narrations        narration records (Markdown; the parser in scripts/isnad_dashboard)
+#   profiles          one narrator profile per file, file name starting with the narrator ID
+#   annotation-table  a Markdown table whose first column is "Narration ID"; every row is an
+#                     annotation OF an existing narration record – never a new report
+#   reference         kept for reference only; listed in the inventory, not machine-read
+#
+# To add a new supplementary list: create the folder, add a [[collection]] with
+# adapter = "annotation-table" and an annotation_type, and (optionally) describe
+# the type in an [annotation_type.<name>] table below.  The next build reads it.
+
+[[collection]]
+id = "narrations"
+path = "narrations"
+adapter = "narrations"
+label = "Narration records"
+
+[[collection]]
+id = "narrators"
+path = "narrators"
+adapter = "profiles"
+label = "Narrator profiles (jarḥ research)"
+
+[[collection]]
+id = "muallaq"
+path = "muallaq"
+adapter = "annotation-table"
+annotation_type = "muallaq"
+label = "Muʿallaq reports"
+
+[[collection]]
+id = "munqati"
+# The folder is spelled "muntaqi_reports" in the repository; its file is headed
+# "Munqaṭiʿ" and lists broken (munqaṭiʿ) chains.  The folder name is used as it is.
+path = "muntaqi_reports"
+adapter = "annotation-table"
+annotation_type = "munqati"
+label = "Munqaṭiʿ reports"
+note = "folder name reads 'muntaqi'; the list itself is headed Munqaṭiʿ"
+
+[[collection]]
+id = "mursal"
+path = "mursal_reports"
+adapter = "annotation-table"
+annotation_type = "mursal"
+label = "Mursal reports"
+
+[[collection]]
+id = "master-pdfs"
+path = "master-pdfs"
+adapter = "reference"
+label = "Master PDF files"
+note = "PDF files are not machine-read"
+
+# ---------------------------------------------------------------------------
+# Annotation types
+#   effect   "break"  the annotated edge is not an established transmission: exact
+#                     transmission levels stop there (a lower bound is kept)
+#            "label"  the route or record is labelled; levels are unaffected
+#   locator  "edge"      the second column names the edge ("A → B")
+#            "terminal"  the second column names where the chain ends
+#            "record"    the annotation applies to the whole record
+# ---------------------------------------------------------------------------
+
+[annotation_type.muallaq]
+label = "Muʿallaq"
+effect = "break"
+locator = "edge"
+description = "Cited by a later author who does not give his own chain to the source he cites."
+
+[annotation_type.munqati]
+label = "Munqaṭiʿ"
+effect = "break"
+locator = "edge"
+description = "A link is missing inside the chain: the two named narrators are not connected by a recorded transmission."
+
+[annotation_type.mursal]
+label = "Mursal"
+effect = "label"
+locator = "terminal"
+description = "The chain stops at a Successor or a later figure and does not reach ʿĀʾisha in the recorded route."

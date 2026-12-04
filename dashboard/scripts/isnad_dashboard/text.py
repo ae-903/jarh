@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import re
 import unicodedata
+from functools import lru_cache
 
 # --------------------------------------------------------------------------- #
 # Character classes
@@ -93,6 +94,7 @@ def collapse_ws(text: str) -> str:
 _TA_MARBUTA_RE = re.compile(r"(?<=[^aeiouāīūâêîôû\s'\-])ah\b")
 
 
+@lru_cache(maxsize=None)
 def strict_key(name: str) -> str:
     """Orthographic-convention key (keeps diacritics)."""
     s = nfc(name).casefold()
@@ -112,6 +114,7 @@ def strip_diacritics(text: str) -> str:
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
+@lru_cache(maxsize=None)
 def loose_key(name: str) -> str:
     """Diacritic-insensitive key used only for *potential* matches."""
     s = strip_diacritics(strict_key(name))
