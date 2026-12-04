@@ -16,11 +16,16 @@ export function put(el, ...children) {
   return append(el, children);
 }
 
-// English prose that quotes Arabic between «…»: the quotation is set right-to-left in the Arabic face.
+// English prose that contains Arabic: every run of Arabic — a «…» quotation, or Arabic words joined
+// by spaces, digits and light punctuation — is marked as Arabic and set right-to-left in the Arabic face.
+const AR = "\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF";
+const ARABIC_RUN = new RegExp(`(«[^»]*»|[${AR}]+(?:[\\s\\d.:()\\[\\]/–—-]*[${AR}]+)*)`);
+const HAS_ARABIC = new RegExp(`[${AR}]`);
+
 export function mixed(text) {
-  return String(text || "").split(/(«[^»]*»)/).filter(Boolean).map((part) => (
-    /^«[^»]*»$/.test(part) && /[؀-ۿ]/.test(part)
-      ? h("span", { class: "ar-inline", lang: "ar", dir: "rtl" }, part) : part));
+  // split() with one capturing group alternates: prose, run, prose, run, …
+  return String(text || "").split(ARABIC_RUN).map((part, i) => (
+    i % 2 && HAS_ARABIC.test(part) ? h("span", { class: "ar-inline", lang: "ar", dir: "rtl" }, part) : part)).filter((part) => part !== "");
 }
 
 export function extLink(url, text, attrs = {}) {
@@ -266,8 +271,16 @@ export function arabicLine(text, cls = "") {
   return text ? arabic(text, cls) : null;
 }
 
-// Markdown emphasis in citations copied from the profiles (*Title*), without innerHTML.
+// The inline Markdown that the narrator profiles use in their prose and citations:
+// [label](https://…), **strong**, *emphasis*, and "--" between page numbers.  Built from DOM
+// nodes, never innerHTML; a link is made only for an https address, anything else stays text.
+const INLINE_MARKDOWN = /(\[[^\]\n]+\]\([^)\s]+\)|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/;
+
 export function emphasis(text) {
-  return String(text || "").split(/(\*[^*\n]+\*)/).filter(Boolean).map((part) => (
-    /^\*[^*\n]+\*$/.test(part) ? h("em", {}, part.slice(1, -1)) : part));
+  return String(text || "").split(INLINE_MARKDOWN).map((part, i) => {
+    if (!(i % 2)) return part.replace(/(\d)--(?=\d)/g, "$1–");
+    const link = /^\[([^\]\n]+)\]\(([^)\s]+)\)$/.exec(part);
+    if (link) return /^https:\/\/[^\s"'<>]+$/.test(link[2]) ? extLink(link[2], emphasis(link[1])) : [emphasis(link[1]), ` (${link[2]})`];
+    return part.startsWith("**") ? h("strong", {}, part.slice(2, -2)) : h("em", {}, part.slice(1, -1));
+  }).flat().filter((part) => part !== "");
 }

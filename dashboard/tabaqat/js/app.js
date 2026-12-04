@@ -20,6 +20,7 @@ let lastKey = null;
 let lastView = null;
 let cleanup = null;
 let rendered = 0;
+let settledFor = null;         // the address whose view and profile drawer are on screen
 let lastCheck = Date.now();
 
 const omit = (obj, key) => { const out = { ...obj }; delete out[key]; return out; };
@@ -32,6 +33,7 @@ function syncNav(view, params) {
 }
 
 async function onState() {
+  const address = location.hash;
   const { view, params, unknown } = parse();
   const f = readFilters(params);
   const sl = slice(f);
@@ -43,6 +45,7 @@ async function onState() {
     await renderView(view, params, f, sl, unknown);
   }
   try { syncDrawer(params.n || null); } catch (err) { console.error(err); }
+  settledFor = address;
 }
 
 // The view has changed the address itself (a row opened, for instance): nothing to render again.
@@ -50,6 +53,7 @@ function onUrl() {
   const { view, params } = parse();
   lastKey = build(view, omit(params, "n"));
   syncNav(view, params);
+  settledFor = location.hash;
 }
 
 async function renderView(view, params, f, sl, unknown) {
@@ -104,6 +108,18 @@ function renderFreshness() {
   document.getElementById("footer").append(" ", h("span", {}, `Dataset version ${m.dataset_version}.`));
 }
 
+// "Skip to content" moves the keyboard focus to the content.  The address is left alone: the hash
+// holds the view and its filters, and following the link's own #main would replace them.
+function setupSkipLink() {
+  const link = document.querySelector(".skip-link");
+  if (!link) return;
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    main.focus();
+    main.scrollIntoView({ block: "start" });
+  });
+}
+
 function setupTheme() {
   const btn = document.getElementById("theme-toggle");
   const label = () => {
@@ -140,6 +156,7 @@ function watchForUpdates() {
 async function start() {
   installTooltips();
   setupTheme();
+  setupSkipLink();
   let ready;
   window.tabaqat = { ready: new Promise((resolve) => { ready = resolve; }) };
   try {
@@ -172,6 +189,8 @@ async function start() {
     counts: () => { const { params } = parse(); const sl = slice(readFilters(params)); return { narrators: sl.narrators.length, routes: sl.routes.length, unresolved: sl.unresolved.length }; },
     narratorIds: () => { const { params } = parse(); return slice(readFilters(params)).narrators.map((n) => n.id); },
     rendered: () => rendered,
+    // True once the view and the profile drawer of the current address are on screen.
+    settled: () => settledFor === location.hash,
   });
   ready(true);
 }

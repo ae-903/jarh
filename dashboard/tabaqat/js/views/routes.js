@@ -41,16 +41,20 @@ function ladder(r, { order, focusId, shared }) {
       const edge = order === "source" ? i : i - 1;
       const notes = edgeNotes.get(edge) || [];
       const breaking = notes.filter((a) => db.tab.annotation_types[a.t] && db.tab.annotation_types[a.t].effect === "break");
+      // The link between positions `edge` and `edge + 1`; the record itself may give it as a citation.
+      const cited = r.links[edge] === "~";
+      const where = { "data-edge": String(edge), "data-cited": cited ? "true" : null };
       if (breaking.length) {
-        items.push(h("li", { class: "link break" }, h("span", { class: "link-mark", "aria-hidden": "true" }, "✕"),
+        items.push(h("li", { class: "link break", ...where }, h("span", { class: "link-mark", "aria-hidden": "true" }, "✕"),
           h("span", {}, h("strong", {}, "A break is marked here. "), "No transmission is asserted between these two names",
             r.anchored ? "; levels beyond this point are lower bounds. " : ". ",
+            cited ? "The record itself gives this link as a citation, not as a transmission. " : null,
             notes.map(annotationNote))));
-      } else if (r.links[edge] === "~") {
-        items.push(h("li", { class: "link cite" }, h("span", { class: "link-mark", "aria-hidden": "true" }, "⇣"),
+      } else if (cited) {
+        items.push(h("li", { class: "link cite", ...where }, h("span", { class: "link-mark", "aria-hidden": "true" }, "⇣"),
           h("span", {}, order === "source" ? "cited by" : "cites", " — a citation, not a recorded transmission ", notes.map(annotationNote))));
       } else {
-        items.push(h("li", { class: "link" }, h("span", { class: "link-mark", "aria-hidden": "true" }, "↓"),
+        items.push(h("li", { class: "link", ...where }, h("span", { class: "link-mark", "aria-hidden": "true" }, "↓"),
           h("span", {}, order === "source" ? "transmitted to" : "from", " ", notes.map(annotationNote))));
       }
     }

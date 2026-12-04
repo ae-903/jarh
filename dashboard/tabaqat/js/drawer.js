@@ -6,8 +6,31 @@ import { update, linkTo } from "./state.js";
 import { mixed, extLink, fileLink, quote, plural, tabaqaBadge, levelBadge, researchChip, narratorButton, annChip,
          emphasis } from "./ui.js";
 
-const PAGE_PARTS = ["topbar", "filterbar", "main", "footer"];
 let current = null;
+
+// While the profile is open, everything else on the page is inert: the keyboard and assistive
+// technology stay in the dialog.  Messages that must still be announced are left alone.
+function setPageInert(on, keep = []) {
+  for (const el of document.body.children) {
+    if (keep.includes(el) || el.matches("script, noscript, .toast, .tooltip")) continue;
+    if (on) {
+      if (!el.inert) { el.inert = true; el.setAttribute("data-inert-by-profile", ""); }
+    } else if (el.hasAttribute("data-inert-by-profile")) {
+      el.inert = false;
+      el.removeAttribute("data-inert-by-profile");
+    }
+  }
+}
+
+// Can the keyboard reach this element?  The content of a closed <details> is laid out by the
+// browser but cannot be focused, so it must not be taken for the last stop of the dialog.
+function reachable(el) {
+  if (el.offsetParent === null && getComputedStyle(el).position !== "fixed") return false;
+  for (let d = el.parentElement && el.parentElement.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) {
+    if (!d.open && !(el.tagName === "SUMMARY" && el.parentElement === d)) return false;
+  }
+  return true;
+}
 
 export function syncDrawer(id) {
   if (!id) { if (current) destroy(true); return; }
@@ -27,7 +50,7 @@ function destroy(restoreFocus) {
   el.remove();
   backdrop.remove();
   current = null;
-  for (const id of PAGE_PARTS) { const part = document.getElementById(id); if (part) part.inert = false; }
+  setPageInert(false);
   document.documentElement.classList.remove("drawer-open");
   if (restoreFocus) {
     const target = opener && opener.isConnected && opener !== document.body ? opener : document.getElementById("main");
@@ -47,12 +70,13 @@ function create(id, opener) {
     if (e.key === "Escape") { e.preventDefault(); closeDrawer(); return; }
     if (e.key !== "Tab") return;
     // Keep the keyboard inside the dialog (the page behind it is inert as well).
-    const focusable = [...el.querySelectorAll('a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')]
-      .filter((x) => x.offsetParent !== null);
+    const focusable = [...el.querySelectorAll('a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')].filter(reachable);
     if (!focusable.length) { e.preventDefault(); el.focus(); return; }
     const first = focusable[0], last = focusable[focusable.length - 1];
-    if (e.shiftKey && (document.activeElement === first || document.activeElement === el)) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    const active = document.activeElement;
+    if (!el.contains(active)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    else if (e.shiftKey && (active === first || active === el)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
   };
   if (n) {
     try { fill(body, n); } catch (err) {
@@ -64,7 +88,7 @@ function create(id, opener) {
       h("p", { class: "small" }, "The link may be out of date: an ID that was merged into another one is listed under the surviving narrator as a former ID.")));
   }
   document.body.append(backdrop, el);
-  for (const part of PAGE_PARTS) { const node = document.getElementById(part); if (node) node.inert = true; }
+  setPageInert(true, [backdrop, el]);
   document.documentElement.classList.add("drawer-open");
   document.addEventListener("keydown", onKey, true);
   current = { id, el, backdrop, onKey, opener };
