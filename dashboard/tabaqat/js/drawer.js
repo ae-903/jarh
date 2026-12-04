@@ -4,7 +4,7 @@ import { h, clear, fmt, loading } from "../../js/util.js";
 import { db, loadProfiles, stateLabel, listWords, label } from "./data.js";
 import { update, linkTo } from "./state.js";
 import { mixed, extLink, fileLink, quote, plural, tabaqaBadge, levelBadge, researchChip, narratorButton, annChip,
-         emphasis } from "./ui.js";
+         emphasis, inShownScheme } from "./ui.js";
 
 let current = null;
 
@@ -141,10 +141,18 @@ function highlighted(text, phrase) {
   return q;
 }
 
+// The definition of a generation in the scheme the statement belongs to.  A number of another
+// scheme is never given the wording of the scheme the dashboard shows.
+function generationOf(a) {
+  if (!db.scheme || a.scheme === db.scheme.id) return db.generations.get(a.tabaqa) || null;
+  const other = db.tab.other_schemes.find((x) => x.id === a.scheme);
+  return (other && (other.tabaqat || []).find((t) => t.n === a.tabaqa)) || null;
+}
+
 function assertionCard(a) {
-  const gen = db.generations.get(a.tabaqa);
+  const gen = generationOf(a);
   const kind = a.status === "accepted" ? "ok" : a.status === "disputed" ? "danger" : a.status === "rejected" ? "" : "prov";
-  return h("div", { class: `evidence status-${a.status}` },
+  return h("div", { class: `evidence status-${a.status}`, "data-scheme": a.scheme, "data-tabaqa": String(a.tabaqa) },
     h("div", { class: "evidence-head" },
       h("strong", {}, `Ṭabaqa ${a.tabaqa}`), gen ? h("span", { class: "muted" }, ` — ${gen.label}`) : null,
       h("span", { class: `chip ${kind}`.trim(), title: label("assertion_status", a.status) }, a.status)),
@@ -165,7 +173,7 @@ function assertionCard(a) {
 }
 
 function lookupCard(l) {
-  return h("div", { class: "evidence lookup" },
+  return h("div", { class: "evidence lookup", "data-scheme": l.scheme },
     h("div", { class: "evidence-head" }, h("strong", {}, label("lookup_results", l.result))),
     l.quote ? quote(l.quote) : null,
     kv([
@@ -189,11 +197,31 @@ function tabaqaSection(n) {
   const lead = n.tabaqa !== null
     ? h("p", {}, h("strong", {}, `Ṭabaqa ${n.tabaqa}`), gen ? ` — ${gen.label}` : "", n.sub_rank ? `; ${n.sub_rank}` : "", ".")
     : h("p", {}, h("strong", {}, "No ṭabaqa is assigned"), `: ${stateLabel(n.state)}.`);
+  const assertions = inShownScheme(n.assertions), lookups = inShownScheme(n.lookups);
   return section("Ṭabaqa (generation)", lead,
-    n.assertions.map(assertionCard), n.lookups.map(lookupCard),
-    !n.assertions.length && !n.lookups.length ? h("p", { class: "muted" }, "This narrator has not been looked up in the scheme's source yet.") : null,
+    assertions.map(assertionCard), lookups.map(lookupCard),
+    !assertions.length && !lookups.length ? h("p", { class: "muted" }, "This narrator has not been looked up in the scheme's source yet.") : null,
     scheme ? h("p", { class: "small muted" }, `Scheme: ${scheme.title}. `, h("span", { class: "ar-inline", lang: "ar", dir: "rtl" }, scheme.citation),
-      ` ${scheme.library}. ${scheme.edition}`) : h("p", { class: "small muted" }, "No ṭabaqa scheme is configured."));
+      ` ${scheme.library}. ${scheme.edition}`) : h("p", { class: "small muted" }, "No ṭabaqa scheme is configured."),
+    otherSchemes(n));
+}
+
+// Statements of the other configured schemes, each under its own name.  They do not decide the
+// ṭabaqa shown on the dashboard, which is the one of the scheme named above.
+function otherSchemes(n) {
+  if (!db.scheme) return null;
+  return db.tab.other_schemes.map((other) => {
+    const assertions = n.assertions.filter((a) => a.scheme === other.id);
+    const lookups = n.lookups.filter((l) => l.scheme === other.id);
+    if (!assertions.length && !lookups.length) return null;
+    return h("div", { class: "other-scheme", "data-scheme": other.id },
+      h("h5", {}, `In another scheme: ${other.title}`),
+      h("p", { class: "small muted" }, "A different scheme with its own generations. Its numbers are not those of the scheme above and do not change the ṭabaqa shown on this dashboard."),
+      assertions.map(assertionCard), lookups.map(lookupCard),
+      other.citation || other.library || other.edition ? h("p", { class: "small muted" },
+        other.citation ? h("span", { class: "ar-inline", lang: "ar", dir: "rtl" }, other.citation) : null,
+        [other.library, other.edition].filter(Boolean).map((text) => ` ${text}`)) : null);
+  });
 }
 
 function levelSection(n) {

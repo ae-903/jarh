@@ -1,9 +1,11 @@
 // Review view: everything that still needs a researcher's eye, in queues.  Incomplete research is
 // shown here and never blocks publication; only integrity errors (the first queue) do.
 import { h, fmt } from "../../../js/util.js";
-import { db, reviewItemMatches, nameOf } from "../data.js";
+import { db, reviewItemMatches, nameOf, fileUrl } from "../data.js";
 import { update, linkTo } from "../state.js";
-import { put, mixed, fileLink, plural, narratorButton, exportButtons, emptyBox } from "../ui.js";
+import { put, mixed, fileLink, extLink, plural, narratorButton, exportButtons, emptyBox } from "../ui.js";
+
+const GUIDE = "dashboard/docs/TABAQAT.md";
 
 const QUEUE_NOTES = {
   blocking: "Integrity errors in the narrator register, the classification file or the list of collections: an ID used twice, a reference to an ID that does not exist, two accepted mappings that contradict each other. The build stops on them and nothing is published until they are fixed.",
@@ -82,7 +84,9 @@ export function render(root, { params, f }) {
   put(root,
     h("div", { class: "view-head" }, h("div", {},
       h("h2", {}, "Review queues"),
-      h("p", {}, "What a researcher still has to look at. Unfinished research is listed here and is never hidden and never blocks publication; only integrity errors do."))),
+      h("p", {}, "What a researcher still has to look at. Unfinished research is listed here and is never hidden and never blocks publication; only integrity errors do."),
+      h("p", { class: "small", id: "guide-link" }, "How to settle each kind of item (add a name, confirm a classification, place a list entry) is described in the ",
+        fileUrl(GUIDE) ? extLink(fileUrl(GUIDE), "contributor guide") : h("code", {}, GUIDE), "."))),
     r.blocking.length
       ? h("div", { class: "error-box", role: "alert", id: "blocking-banner" }, h("strong", {}, `${plural(r.blocking.length, "blocking error")}. `),
         "This dataset would not be published: the build stops until the errors in the first queue are fixed.")

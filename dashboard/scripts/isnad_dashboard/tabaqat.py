@@ -366,8 +366,9 @@ def build_tabaqat(records, occs, record_source: dict[str, str], sources: dict, r
         counts = Counter(r["tabaqa"] for r in population if r["tabaqa"] is not None)
         scheme_out = {**scheme.data, "id": scheme.id, "title": scheme.title, "companions": scheme.companions,
                       "tabaqat": [{**t, "narrators": counts.get(n, 0)} for n, t in sorted(scheme.tabaqat.items())]}
-    other_schemes = [{**s.data, "id": s.id, "title": s.title} for sid, s in sorted(cfg.schemes.items())
-                     if scheme is None or sid != scheme.id]
+    other_schemes = [{**s.data, "id": s.id, "title": s.title, "companions": s.companions,
+                      "tabaqat": [dict(t) for _, t in sorted(s.tabaqat.items())]}
+                     for sid, s in sorted(cfg.schemes.items()) if scheme is None or sid != scheme.id]
 
     # ------------------------------------------------------------------ issues raised here
     reg_profile_ids = {i.id for i in reg.identities.values()}
@@ -458,9 +459,14 @@ def build_tabaqat(records, occs, record_source: dict[str, str], sources: dict, r
         if it["code"] in conflict_codes or "conflict" in it["code"]:
             add("conflicts", it["severity"], it["message"], f"code: {it['code']}", ids=it.get("ids", []),
                 path=it.get("path"), code=it["code"])
+    shown = scheme.id if scheme is not None else None
+
+    def of_scheme(items: list[dict]) -> list[dict]:
+        return [x for x in items if x["scheme"] == shown]
+
     for r in population:
         if r["state"] == "disputed":
-            live = [x for x in r["assertions"] if x["status"] != "rejected"]
+            live = [x for x in of_scheme(r["assertions"]) if x["status"] != "rejected"]
             add("conflicts", "warning",
                 f"{r['name']} ({r['id']}): disputed ṭabaqa — " + " or ".join(str(x["tabaqa"]) for x in live),
                 " ".join(dict.fromkeys(x["note"] for x in live if x["note"])) or
@@ -470,7 +476,7 @@ def build_tabaqat(records, occs, record_source: dict[str, str], sources: dict, r
                        "rejected in dashboard/config/tabaqat.toml.")
     for r in population:
         if r["state"] == "proposed":
-            x = next((x for x in r["assertions"] if x["status"] == "proposed"), None)
+            x = next((x for x in of_scheme(r["assertions"]) if x["status"] == "proposed"), None)
             add("classification", "info", f"{r['name']} ({r['id']}): proposed ṭabaqa {r['tabaqa_proposed']}",
                 (x["note"] or x["identification"] or "Awaiting confirmation.") if x else "", ids=[r["id"]],
                 state="proposed",
@@ -482,14 +488,14 @@ def build_tabaqat(records, occs, record_source: dict[str, str], sources: dict, r
                 action="Look the narrator up in the scheme's source and add an [[assertion]] (with the quoted "
                        "entry) or a [[lookup]] recording that no entry was found.")
         elif r["state"] in {"no-entry", "no-statement", "ambiguous"}:
-            lk = next((x for x in r["lookups"] if x["result"] == r["state"]), {})
+            lk = next((x for x in of_scheme(r["lookups"]) if x["result"] == r["state"]), {})
             add("classification", "info", f"{r['name']} ({r['id']}): {STATE_LABELS[r['state']]}",
                 lk.get("note", ""), ids=[r["id"]], state=r["state"],
                 action="" if r["state"] == "no-entry" else
                 "Decide from the narrator's teachers, students and dates; then replace the [[lookup]] by an "
                 "[[assertion]] quoting the entry.")
         elif r["state"] == "assigned":
-            x = next((x for x in r["assertions"] if x["status"] == "accepted"), None)
+            x = next((x for x in of_scheme(r["assertions"]) if x["status"] == "accepted"), None)
             if x and not x["complete"]:
                 add("classification", "info", f"{r['name']} ({r['id']}): the quoted entry is cut short",
                     "The generation statement is quoted, but the end of the entry was not captured.",

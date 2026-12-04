@@ -50,9 +50,15 @@ export function plural(n, one, many) {
 }
 
 // ------------------------------------------------------------------ classification
+// A narrator's statements in the scheme the dashboard shows.  Statements of another configured
+// scheme stay on the narrator's row and are shown on the profile under that scheme's own name;
+// they never stand in for a statement of this one.
+export const inShownScheme = (items) => items.filter((x) => !db.scheme || x.scheme === db.scheme.id);
+
 export function chosenAssertion(n) {
+  const own = inShownScheme(n.assertions);
   for (const status of ["accepted", "disputed", "proposed"]) {
-    const hit = n.assertions.find((a) => a.status === status);
+    const hit = own.find((a) => a.status === status);
     if (hit) return hit;
   }
   return null;
@@ -62,7 +68,7 @@ export function openValues(n) {
   // Generations that are on the table but not accepted (proposed, or the readings of a disputed entry).
   const status = n.state === "disputed" ? "disputed" : n.state === "proposed" ? "proposed" : null;
   if (!status) return [];
-  return [...new Set(n.assertions.filter((a) => a.status === status).map((a) => a.tabaqa))];
+  return [...new Set(inShownScheme(n.assertions).filter((a) => a.status === status).map((a) => a.tabaqa))];
 }
 
 export function tabaqaText(n) {

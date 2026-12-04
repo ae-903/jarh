@@ -193,6 +193,7 @@ th.sortable:focus-visible { outline-offset: -2px; }
 .drawer-chips { align-items: center; gap: 6px; }
 .drawer-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 .drawer-section h4 { font-size: 1.05rem; margin-bottom: 8px; }
+.other-scheme { margin-top: 14px; padding-top: 4px; border-top: 1px dashed var(--line); }
 .evidence { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 10px; }
 .evidence.status-accepted { border-left: 3px solid var(--ok); }
 .evidence.status-proposed { border-left: 3px solid var(--prov); }

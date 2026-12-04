@@ -174,8 +174,10 @@ def validate_tabaqat(datasets: dict) -> list[str]:
             errors.append(f"tabaqat: {pid} observed levels mismatch")
         if n["tabaqa"] is not None and n["tabaqa"] not in generations:
             errors.append(f"tabaqat: {pid} assigned to a generation the scheme does not define")
-        if n["tabaqa"] is not None and not any(a["status"] == "accepted" and a["quote"] for a in n["assertions"]):
-            errors.append(f"tabaqat: {pid} has a ṭabaqa without an accepted, quoted assertion")
+        if n["tabaqa"] is not None and not any(
+                a["status"] == "accepted" and a["quote"] and a["tabaqa"] == n["tabaqa"]
+                and scheme and a["scheme"] == scheme["id"] for a in n["assertions"]):
+            errors.append(f"tabaqat: {pid} has a ṭabaqa without an accepted, quoted assertion of the scheme shown")
         for rel in n["teachers"] + n["students"] + n["broken_links"]:
             if rel["id"] not in people:
                 errors.append(f"tabaqat: {pid} relation to unknown narrator {rel['id']}")

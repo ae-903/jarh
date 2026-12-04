@@ -363,7 +363,7 @@ async function deepLinks(browser, D, E) {
         marked: [...d.querySelectorAll("mark")].map((el) => el.textContent), links: [...d.querySelectorAll("a[href]")].map((el) => el.getAttribute("href")) } : null;
     });
     const p = await profile();
-    const accepted = n.assertions.find((x) => x.status === "accepted");
+    const accepted = n.assertions.find((x) => x.status === "accepted" && (!D.tab.scheme || x.scheme === D.tab.scheme.id));
     check(!!p && p.id === n.id && p.title === n.name
       && (n.tabaqa === null ? /No ṭabaqa is assigned/.test(p.text) : p.text.includes(`Ṭabaqa ${n.tabaqa}`))
       && p.text.includes(`Transmission ${words(n.levels.map((l) => `level ${l}`))}`),
@@ -759,6 +759,11 @@ async function reviewView(browser, D) {
   const open_ = sum(R.queues.filter((q) => q.id !== "blocking").map((q) => q.count));
   check(R.blocking.length ? /blocking error/.test(banner) : /No blocking errors/.test(banner),
     R.blocking.length ? `the ${R.blocking.length} blocking errors are announced` : `unfinished research is visible (${open_} items to review) and does not block publication: no blocking error`);
+  const guide = await page.evaluate(() => { const el = document.getElementById("guide-link"); const a = el && el.querySelector("a");
+    return el ? { href: a ? a.getAttribute("href") : null, text: el.textContent } : null; });
+  const blob = D.manifest.repository ? D.manifest.repository.blob_base : null;
+  check(!!guide && (blob ? guide.href === `${blob}dashboard/docs/TABAQAT.md` : guide.text.includes("dashboard/docs/TABAQAT.md")),
+    "the review view points to the contributor guide in the repository");
 
   const off = [];
   for (const q of R.queues) {
@@ -845,6 +850,33 @@ async function profilesView(browser, D) {
     check(d.entries === 0 && /No profile has been opened for this narrator/.test(d.text) && none.research === "no-profile",
       `${none.name}: a narrator without a profile says so`);
   }
+
+  // A second configured scheme: its statements stand under its own name and with its own
+  // definitions, and never fill in for the scheme that the dashboard shows.
+  const shown = D.tab.scheme ? D.tab.scheme.id : null;
+  const others = new Map((D.tab.other_schemes || []).map((x) => [x.id, x]));
+  const foreign = shown === null ? null
+    : D.tab.narrators.find((n) => [...n.assertions, ...n.lookups].some((x) => x.scheme !== shown && others.has(x.scheme)));
+  if (foreign) {
+    await drawer(foreign.id);
+    const got = await page.evaluate(() => { const d = document.querySelector("aside.drawer");
+      return { cards: [...d.querySelectorAll(".evidence[data-scheme]")].map((el) => ({ scheme: el.dataset.scheme, tabaqa: el.dataset.tabaqa || null,
+        block: el.closest(".other-scheme") ? el.closest(".other-scheme").dataset.scheme : null, head: el.querySelector(".evidence-head").textContent })),
+      blocks: [...d.querySelectorAll(".other-scheme")].map((el) => ({ id: el.dataset.scheme, title: el.querySelector("h5").textContent })),
+      badge: ([...d.querySelectorAll(".drawer-chips .badge")].map((el) => el.textContent.trim().replace(/\s+/g, " ")).find((c) => c.startsWith("Ṭabaqa")) || "") }; });
+    const all = [...foreign.assertions, ...foreign.lookups];
+    const perScheme = (list, id) => list.filter((x) => x.scheme === id).length;
+    const ids = [...new Set(all.map((x) => x.scheme))];
+    const labelOf = (c) => { const def = c.scheme === shown ? D.tab.scheme.tabaqat : (others.get(c.scheme).tabaqat || []);
+      const row = def.find((t) => String(t.n) === c.tabaqa); return row ? row.label : null; };
+    check(got.cards.length === all.length && ids.every((id) => perScheme(got.cards, id) === perScheme(all, id))
+      && got.cards.every((c) => c.block === (c.scheme === shown ? null : c.scheme))
+      && same(got.blocks.map((b) => b.id), ids.filter((id) => id !== shown).sort())
+      && got.blocks.every((b) => b.title.includes(others.get(b.id).title))
+      && got.cards.filter((c) => c.tabaqa !== null).every((c) => { const lab = labelOf(c); return lab === null ? !c.head.includes(" — ") : c.head.includes(lab); })
+      && (foreign.tabaqa === null ? !/^Ṭabaqa \d+$/.test(got.badge) : got.badge === `Ṭabaqa ${foreign.tabaqa}`),
+    `${foreign.name}: the statements of another scheme (${ids.filter((id) => id !== shown).map((id) => others.get(id).title).join(", ")}) stand under its own name with its own definitions, and the ṭabaqa shown stays the one of ${D.tab.scheme.title}`);
+  } else skip("no statement of a second scheme in this dataset");
   check(errors.length === 0, `no error while reading profiles${since(errors, 0)}`);
   await context.close();
 }

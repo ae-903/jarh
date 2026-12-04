@@ -45,6 +45,28 @@ class TestWording(unittest.TestCase):
         self.assertFalse(is_companion_wording("ثقة فقيه"))
 
 
+SECOND_SCHEME = """
+[[scheme]]
+id = "second"
+title = "A second test scheme"
+companions = 1
+
+[[scheme.tabaqa]]
+n = 1
+label = "Second scheme, first"
+
+[[scheme.tabaqa]]
+n = 2
+label = "Second scheme, second"
+
+"""
+
+
+def in_second_scheme(narrator_id: str, tabaqa: int, phrase: str, status: str = "accepted", extra: str = "") -> str:
+    text = assertion(narrator_id, tabaqa, phrase, status=status, extra=extra)
+    return text.replace('scheme = "taqrib"', 'scheme = "second"')
+
+
 class SchemeCase(unittest.TestCase):
     def build(self, assertions: str = "", flows=None):
         col = collection(assertions=assertions)
@@ -190,6 +212,43 @@ class TestLookupsAndCounts(SchemeCase):
         d = col.build()
         self.assertEqual(d["tabaqat_review.json"]["blocking"], [])
         self.assertTrue(review_items(d, "classification"), "unclassified narrators are listed for review")
+
+
+class TestSeveralSchemes(SchemeCase):
+    """Only the scheme marked as default fills the dashboard; another scheme is kept under its own name."""
+
+    def test_a_second_scheme_never_stands_in_for_the_scheme_shown(self):
+        # Hishām is in generation 5 of the scheme shown and in generation 2 of another scheme.
+        both = SECOND_SCHEME + assertion(IDS[HISHAM], 5, "من الخامسة") + in_second_scheme(IDS[HISHAM], 2, "من الثانية")
+        col = self.build(both)
+        self.assertEqual(col.problems(), [], "different schemes do not contradict each other")
+        d = col.build()
+        n = narrator(d, IDS[HISHAM])
+        self.assertEqual((n["tabaqa"], n["state"]), (5, "assigned"))
+        self.assertEqual(sorted((a["scheme"], a["tabaqa"]) for a in n["assertions"]), [("second", 2), ("taqrib", 5)])
+        rows = {t["n"]: t["narrators"] for t in tab(d)["scheme"]["tabaqat"]}
+        self.assertEqual((rows[5], rows[2]), (1, 0), "the other scheme's number fills no row of the scheme shown")
+        other = tab(d)["other_schemes"]
+        self.assertEqual([(x["id"], x["title"]) for x in other], [("second", "A second test scheme")])
+        self.assertEqual([t["label"] for t in other[0]["tabaqat"]], ["Second scheme, first", "Second scheme, second"])
+
+    def test_a_statement_of_another_scheme_alone_assigns_nothing(self):
+        d = self.build(SECOND_SCHEME + in_second_scheme(IDS[YAHYA], 2, "من الثانية")).build()
+        n = narrator(d, IDS[YAHYA])
+        self.assertEqual((n["tabaqa"], n["tabaqa_proposed"], n["state"]), (None, None, "awaiting"))
+        self.assertEqual(tab(d)["metrics"]["assigned"], 0)
+        item = next(i for i in review_items(d, "classification") if i["ids"] == [IDS[YAHYA]])
+        self.assertEqual(item["state"], "awaiting")
+
+    def test_the_review_queue_reports_the_proposal_of_the_scheme_shown(self):
+        both = (SECOND_SCHEME
+                + in_second_scheme(IDS[YAHYA], 2, "من الثانية", status="proposed", extra='note = "note of the second scheme"')
+                + assertion(IDS[YAHYA], 10, "من العاشرة", status="proposed", extra='note = "note of the scheme shown"'))
+        d = self.build(both).build()
+        self.assertEqual(narrator(d, IDS[YAHYA])["tabaqa_proposed"], 10)
+        item = next(i for i in review_items(d, "classification") if i["ids"] == [IDS[YAHYA]])
+        self.assertIn("proposed ṭabaqa 10", item["title"])
+        self.assertEqual(item["detail"], "note of the scheme shown")
 
 
 if __name__ == "__main__":
